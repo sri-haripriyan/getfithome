@@ -1,128 +1,165 @@
 import { useEffect, useState } from "react";
-import heroImg from "./assets/hero.png";
-import reactLogo from "./assets/react.svg";
-import viteLogo from "./assets/vite.svg";
 import "./App.css";
 
-async function App() {
-  const [count, setCount] = useState(0);
-  const response = await fetch("http://localhost:8080/api/auth/me", {
+const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
+
+interface AuthenticatedUser {
+  id: number;
+  email: string;
+  username: string;
+}
+
+function getInitialAuthError(): string | null {
+  const params = new URLSearchParams(window.location.search);
+  const errorParam = params.get("auth_error");
+  return errorParam ? `Google sign-in failed: ${errorParam}` : null;
+}
+
+async function fetchAuthMe(): Promise<
+  | { authenticated: true; user: AuthenticatedUser }
+  | { authenticated: false }
+> {
+  const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
     method: "GET",
     credentials: "include",
   });
 
-  const user = await response.json();
-  console.log(user);
+  if (response.status === 401) {
+    return { authenticated: false };
+  }
+
+  if (!response.ok) {
+    throw new Error(`Unexpected response status: ${response.status}`);
+  }
+
+  const user: AuthenticatedUser = await response.json();
+  return { authenticated: true, user };
+}
+
+function App() {
+  const [user, setUser] = useState<AuthenticatedUser | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(getInitialAuthError);
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  const handleVerifySession = async () => {
+    setLoading(true);
+    try {
+      const result = await fetchAuthMe();
+      if (result.authenticated) {
+        setUser(result.user);
+        setSessionExpired(false);
+        setAuthError(null);
+      } else {
+        setUser(null);
+        setSessionExpired(true);
+      }
+    } catch (error) {
+      console.error("Failed to check authentication state:", error);
+      setAuthError("Unable to reach authentication server.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("auth_error")) {
+      params.delete("auth_error");
+      const nextSearch = params.toString();
+      const nextUrl =
+        window.location.pathname + (nextSearch ? `?${nextSearch}` : "");
+      window.history.replaceState({}, "", nextUrl);
+    }
+
+    let cancelled = false;
+    fetchAuthMe()
+      .then((result) => {
+        if (cancelled) return;
+        if (result.authenticated) {
+          setUser(result.user);
+          setSessionExpired(false);
+          setAuthError(null);
+        } else {
+          setUser(null);
+        }
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.error("Failed to check authentication state:", error);
+        setAuthError("Unable to reach authentication server.");
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleGoogleLogin = () => {
+    window.location.href = `${API_BASE_URL}/oauth2/authorization/google`;
+  };
+
+  const handleLogout = async () => {
+    try {
+      await fetch(`${API_BASE_URL}/api/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+      });
+    } finally {
+      setUser(null);
+      setSessionExpired(false);
+    }
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
+    <main style={{ maxWidth: "480px", margin: "4rem auto", padding: "1.5rem" }}>
+      <h1>GetFitHome</h1>
+
+      {authError && (
+        <p role="alert" style={{ color: "#dc2626", marginBottom: "1rem" }}>
+          {authError}
+        </p>
+      )}
+
+      {sessionExpired && (
+        <p role="status" style={{ color: "#d97706", marginBottom: "1rem" }}>
+          Your session has expired. Please sign in with Google again.
+        </p>
+      )}
+
+      {loading ? (
+        <p>Checking session...</p>
+      ) : user ? (
+        <section>
           <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
+            Signed in as <strong>{user.username}</strong> ({user.email})
           </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+          <p style={{ fontSize: "0.875rem", opacity: 0.8 }}>
+            User ID: {user.id}
+          </p>
+          <div style={{ display: "flex", gap: "0.75rem", marginTop: "1rem" }}>
+            <button type="button" onClick={() => void handleVerifySession()}>
+              Verify Session
+            </button>
+            <button type="button" onClick={() => void handleLogout()}>
+              Log out
+            </button>
+          </div>
+        </section>
+      ) : (
+        <section>
+          <p>Sign in with your Google account to continue.</p>
+          <button type="button" onClick={handleGoogleLogin}>
+            Continue with Google
+          </button>
+        </section>
+      )}
+    </main>
   );
 }
 

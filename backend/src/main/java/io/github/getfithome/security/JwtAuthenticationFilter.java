@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -26,6 +27,7 @@ import java.util.Optional;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final AuthCookieService authCookieService;
     private final UserRepository userRepository;
 
     @Override
@@ -42,10 +44,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 try {
                     Long userId = jwtService.extractUserId(token.get());
 
-                    userRepository.findById(userId).ifPresent(user -> {
+                    var userOpt = userRepository.findById(userId);
+                    if (userOpt.isPresent()) {
+                        var user = userOpt.get();
                         AuthenticatedUser principal = new AuthenticatedUser(
                                 user.getId(),
-                                user.getEmail());
+                                user.getEmail(),
+                                user.getUsername());
 
                         var authentication = new UsernamePasswordAuthenticationToken(
                                 principal,
@@ -53,15 +58,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                 List.of());
 
                         SecurityContext context = SecurityContextHolder.createEmptyContext();
-
                         context.setAuthentication(authentication);
-
                         SecurityContextHolder.setContext(context);
-                    });
+                    } else {
+                        clearInvalidAuth(response);
+                    }
 
                 } catch (JwtException | IllegalArgumentException ex) {
-                    // Invalid or expired JWT: continue as unauthenticated.
-                    SecurityContextHolder.clearContext();
+                    // Invalid or expired JWT: clear stale cookie and continue as unauthenticated.
+                    clearInvalidAuth(response);
                 }
             }
         }
@@ -69,8 +74,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    private Optional<String> extractToken(
-            HttpServletRequest request) {
+    private void clearInvalidAuth(HttpServletResponse response) {
+        SecurityContextHolder.clearContext();
+        response.addHeader(
+                HttpHeaders.SET_COOKIE,
+                authCookieService.clearAccessTokenCookie().toString());
+    }
+
+    private Optional<String> extractToken(HttpServletRequest request) {
         Cookie[] cookies = request.getCookies();
 
         if (cookies == null) {
@@ -78,7 +89,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         for (Cookie cookie : cookies) {
-            if ("ACCESS_TOKEN".equals(cookie.getName())) {
+            if (AuthCookieService.ACCESS_TOKEN_COOKIE_NAME.equals(cookie.getName())
+                    && cookie.getValue() != null
+                    && !cookie.getValue().isBlank()) {
                 return Optional.of(cookie.getValue());
             }
         }

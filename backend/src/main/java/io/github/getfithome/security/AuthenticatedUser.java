@@ -2,5 +2,6 @@ package io.github.getfithome.security;
 
 public record AuthenticatedUser(
         Long id,
-        String email) {
+        String email,
+        String username) {
 }
