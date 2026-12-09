@@ -1,0 +1,52 @@
+package io.github.getfithome.security;
+
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.stereotype.Service;
+
+import io.github.getfithome.service.AuthService;
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class CustomOAuthUserService extends OidcUserService {
+
+    private final AuthService authService;
+
+    @Override
+    public OidcUser loadUser(OidcUserRequest userRequest)
+            throws OAuth2AuthenticationException {
+
+        // 1. Let Spring Security retrieve and validate Google's identity.
+        OidcUser oidcUser = super.loadUser(userRequest);
+
+        // 2. Extract Google claims.
+        String provider = userRequest
+                .getClientRegistration()
+                .getRegistrationId()
+                .toUpperCase();
+
+        String providerUserId = oidcUser.getSubject();
+        String email = oidcUser.getEmail();
+        String name = oidcUser.getFullName();
+
+        // 3. Validate email.
+        if (email == null ||
+                !Boolean.TRUE.equals(oidcUser.getEmailVerified())) {
+            throw new OAuth2AuthenticationException(
+                    "Google account must have a verified email address");
+        }
+
+        // 4. Find existing user or register a new user.
+        authService.processOAuthLogin(
+                provider,
+                providerUserId,
+                email,
+                name);
+
+        // 5. Return authenticated OIDC principal to Spring Security.
+        return oidcUser;
+    }
+}

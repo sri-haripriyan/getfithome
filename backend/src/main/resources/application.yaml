@@ -10,6 +10,23 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: true
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope:
+              - openid
+              - profile
+              - email
 
 app:
   some: ${SOME}
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration-ms: 900000
+  cookie:
+    secure: false
+  frontend-url: http://localhost:5173

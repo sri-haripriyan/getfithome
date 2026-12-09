@@ -3,8 +3,6 @@ package io.github.getfithome.entity;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-
-import io.github.getfithome.enums.LoginProvider;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,12 +19,11 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false)
+    private String username;
+
     @Column(nullable = false, unique = true)
     private String email;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "login_provider", nullable = false, length = 30)
-    private LoginProvider loginProvider;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

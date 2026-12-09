@@ -1,11 +1,18 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from "react";
+import heroImg from "./assets/hero.png";
+import reactLogo from "./assets/react.svg";
+import viteLogo from "./assets/vite.svg";
+import "./App.css";
 
-function App() {
-  const [count, setCount] = useState(0)
+async function App() {
+  const [count, setCount] = useState(0);
+  const response = await fetch("http://localhost:8080/api/auth/me", {
+    method: "GET",
+    credentials: "include",
+  });
+
+  const user = await response.json();
+  console.log(user);
 
   return (
     <>
@@ -116,7 +123,7 @@ function App() {
       <div className="ticks"></div>
       <section id="spacer"></section>
     </>
-  )
+  );
 }
 
-export default App
+export default App;
