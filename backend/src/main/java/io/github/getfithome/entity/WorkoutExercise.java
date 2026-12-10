@@ -27,7 +27,7 @@ public class WorkoutExercise {
     private Exercise exercise;
 
     @Column(nullable = false)
-    private Integer position;
+    private String position;
 
     @Column(name = "target_sets", nullable = false)
     private Integer targetSets;
