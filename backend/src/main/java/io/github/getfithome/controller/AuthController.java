@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import io.github.getfithome.dto.response.ApiResponse;
 import io.github.getfithome.security.AuthCookieService;
 import io.github.getfithome.security.AuthenticatedUser;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,30 +23,30 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AuthController {
 
-        private final AuthCookieService authCookieService;
+    private final AuthCookieService authCookieService;
 
-        @GetMapping("/me")
-        public AuthenticatedUser getCurrentUser(
-                        @AuthenticationPrincipal AuthenticatedUser principal) {
-                if (principal == null) {
-                        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unauthorized");
-                }
-                return principal;
+    @GetMapping("/me")
+    public ResponseEntity<ApiResponse<AuthenticatedUser>> getCurrentUser(
+            @AuthenticationPrincipal AuthenticatedUser principal) {
+        if (principal == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unauthorized");
         }
+        return ResponseEntity.ok(ApiResponse.success("Authenticated user retrieved", principal));
+    }
 
-        @PostMapping("/logout")
-        public ResponseEntity<Void> logout(HttpServletRequest request) {
-                HttpSession session = request.getSession(false);
-                if (session != null) {
-                        session.invalidate();
-                }
-                SecurityContextHolder.clearContext();
-
-                return ResponseEntity.noContent()
-                                .header(HttpHeaders.SET_COOKIE,
-                                                authCookieService.clearAccessTokenCookie().toString())
-                                .header(HttpHeaders.SET_COOKIE,
-                                                authCookieService.clearSessionCookie().toString())
-                                .build();
+    @PostMapping("/logout")
+    public ResponseEntity<ApiResponse<Void>> logout(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
         }
+        SecurityContextHolder.clearContext();
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE,
+                        authCookieService.clearAccessTokenCookie().toString())
+                .header(HttpHeaders.SET_COOKIE,
+                        authCookieService.clearSessionCookie().toString())
+                .body(ApiResponse.success("Logged out successfully"));
+    }
 }

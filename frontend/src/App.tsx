@@ -9,6 +9,14 @@ interface AuthenticatedUser {
   username: string;
 }
 
+interface ApiResponse<T> {
+  success: boolean;
+  status: number;
+  message: string;
+  data: T;
+  timestamp: string;
+}
+
 function getInitialAuthError(): string | null {
   const params = new URLSearchParams(window.location.search);
   const errorParam = params.get("auth_error");
@@ -32,8 +40,8 @@ async function fetchAuthMe(): Promise<
     throw new Error(`Unexpected response status: ${response.status}`);
   }
 
-  const user: AuthenticatedUser = await response.json();
-  return { authenticated: true, user };
+  const payload: ApiResponse<AuthenticatedUser> = await response.json();
+  return { authenticated: true, user: payload.data };
 }
 
 function App() {

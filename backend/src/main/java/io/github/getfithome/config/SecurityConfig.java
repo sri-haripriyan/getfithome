@@ -69,7 +69,7 @@ public class SecurityConfig {
                                                                         response.setContentType(
                                                                                         MediaType.APPLICATION_JSON_VALUE);
                                                                         response.getWriter().write(
-                                                                                        "{\"error\":\"Unauthorized\"}");
+                                                                                        "{\"success\":false,\"status\":401,\"message\":\"Unauthorized\"}");
                                                                 },
                                                                 request -> request.getRequestURI()
                                                                                 .startsWith("/api/")));

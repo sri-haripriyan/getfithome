@@ -4,7 +4,6 @@ import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -70,7 +69,9 @@ class CookieAuthFlowTest {
     void getMe_returns401Json_whenNoCookieProvided() throws Exception {
         mockMvc.perform(get("/api/auth/me"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(content().json("{\"error\":\"Unauthorized\"}"));
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value("Unauthorized"));
     }
 
     @Test
@@ -86,9 +87,11 @@ class CookieAuthFlowTest {
         mockMvc.perform(get("/api/auth/me")
                 .cookie(new Cookie("ACCESS_TOKEN", validJwt)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(5))
-                .andExpect(jsonPath("$.email").value("fit@example.com"))
-                .andExpect(jsonPath("$.username").value("Fit User"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.status").value(200))
+                .andExpect(jsonPath("$.data.id").value(5))
+                .andExpect(jsonPath("$.data.email").value("fit@example.com"))
+                .andExpect(jsonPath("$.data.username").value("Fit User"));
     }
 
     @Test
@@ -108,7 +111,9 @@ class CookieAuthFlowTest {
     @Test
     void logout_clearsAccessTokenCookie() throws Exception {
         mockMvc.perform(post("/api/auth/logout"))
-                .andExpect(status().isNoContent())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("Logged out successfully"))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("ACCESS_TOKEN=;")))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Max-Age=0")));
     }
