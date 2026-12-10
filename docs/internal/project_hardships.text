@@ -1,0 +1,14 @@
+1. Authentication: after successfull oauth2 login, the default success url was chained after the custom successhandler
+    this replaced our custom success handler with spring's savedrequestawareAuthenticationSuccessHandler.
+    So no JWT generated, no cookie is set. the temporary oauth httpsession in spring security context is not invalidated.
+
+    fix: removed default sucess url, registered oauth failure handler, make spring security context to use: RequestAttributeSecurityContextRepository(httpsession is only used in OAuth2 handshake, spring won't store the httpsession in security context)
+    
+    no failure handler to show errors during the login which just sends the user to /login?error (spring default failure redirect url)
+
+2. Not mentioned @AuthenticationPrincipal before the AuthenticatedUser authuser params in /api/auth/google-user
+    now authuser is only 'null'
+
+3. in get all exercises, wrote query as select * from ... where muscleGroup like lower(concat('%', :param , '%')) here the muscleGroup is nullable and passed as null,
+    the postgres infer the null type as bytea so the error: lower(bytes) is not a method. define custom method
+    fix: predicated are only added if the filters are not null
