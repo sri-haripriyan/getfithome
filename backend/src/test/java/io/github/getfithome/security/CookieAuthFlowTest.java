@@ -24,12 +24,13 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import io.github.getfithome.config.SecurityConfig;
 import io.github.getfithome.controller.AuthController;
+import io.github.getfithome.controller.HealthController;
 import io.github.getfithome.entity.User;
 import io.github.getfithome.repository.UserAuthProviderRepository;
 import io.github.getfithome.repository.UserRepository;
 import jakarta.servlet.http.Cookie;
 
-@WebMvcTest(AuthController.class)
+@WebMvcTest({ AuthController.class, HealthController.class })
 @Import({
         SecurityConfig.class,
         AuthCookieService.class,
@@ -106,6 +107,14 @@ class CookieAuthFlowTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("ACCESS_TOKEN=;")))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Max-Age=0")));
+    }
+
+    @Test
+    void health_returns200WithoutAuthentication() throws Exception {
+        mockMvc.perform(get("/api/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.status").value("UP"));
     }
 
     @Test

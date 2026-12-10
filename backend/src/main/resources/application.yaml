@@ -1,3 +1,7 @@
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+
 spring:
   application:
     name: getfithome
@@ -8,8 +12,8 @@ spring:
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    show-sql: ${JPA_SHOW_SQL:false}
   security:
     oauth2:
       client:
@@ -23,10 +27,10 @@ spring:
               - email
 
 app:
-  some: ${SOME}
   jwt:
     secret: ${JWT_SECRET}
-    expiration-ms: 900000
+    expiration-ms: ${JWT_EXPIRATION_MS:900000}
   cookie:
-    secure: false
-  frontend-url: http://localhost:5173
+    secure: ${COOKIE_SECURE:false}
+    same-site: ${COOKIE_SAME_SITE:Lax}
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}

@@ -49,6 +49,7 @@ public class SecurityConfig {
                                                 .requestMatchers(
                                                                 "/",
                                                                 "/error",
+                                                                "/api/health",
                                                                 "/login/**",
                                                                 "/oauth2/**",
                                                                 "/api/auth/logout")
@@ -82,8 +83,12 @@ public class SecurityConfig {
 
                 CorsConfiguration configuration = new CorsConfiguration();
 
+                String normalizedOrigin = frontendUrl.endsWith("/")
+                                ? frontendUrl.substring(0, frontendUrl.length() - 1)
+                                : frontendUrl;
+
                 configuration.setAllowedOrigins(
-                                List.of(frontendUrl));
+                                List.of(normalizedOrigin));
 
                 configuration.setAllowedMethods(
                                 List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));

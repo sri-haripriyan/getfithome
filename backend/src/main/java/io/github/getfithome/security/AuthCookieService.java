@@ -2,6 +2,7 @@ package io.github.getfithome.security;
 
 import java.time.Duration;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
@@ -14,12 +15,20 @@ public class AuthCookieService {
 
     private final long expirationMs;
     private final boolean secureCookie;
+    private final String sameSite;
 
+    public AuthCookieService(long expirationMs, boolean secureCookie) {
+        this(expirationMs, secureCookie, "Lax");
+    }
+
+    @Autowired
     public AuthCookieService(
             @Value("${app.jwt.expiration-ms}") long expirationMs,
-            @Value("${app.cookie.secure:false}") boolean secureCookie) {
+            @Value("${app.cookie.secure:false}") boolean secureCookie,
+            @Value("${app.cookie.same-site:Lax}") String sameSite) {
         this.expirationMs = expirationMs;
         this.secureCookie = secureCookie;
+        this.sameSite = sameSite;
     }
 
     public ResponseCookie createAccessTokenCookie(String token) {
@@ -27,7 +36,7 @@ public class AuthCookieService {
                 .httpOnly(true)
                 .secure(secureCookie)
                 .path("/")
-                .sameSite("Lax")
+                .sameSite(sameSite)
                 .maxAge(Duration.ofMillis(expirationMs))
                 .build();
     }
@@ -37,7 +46,7 @@ public class AuthCookieService {
                 .httpOnly(true)
                 .secure(secureCookie)
                 .path("/")
-                .sameSite("Lax")
+                .sameSite(sameSite)
                 .maxAge(0)
                 .build();
     }
@@ -47,6 +56,7 @@ public class AuthCookieService {
                 .httpOnly(true)
                 .secure(secureCookie)
                 .path("/")
+                .sameSite(sameSite)
                 .maxAge(0)
                 .build();
     }
