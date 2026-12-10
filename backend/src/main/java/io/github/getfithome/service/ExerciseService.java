@@ -11,7 +11,7 @@ public interface ExerciseService {
 
     CreateExerciseResponse createExercise(CreateExerciseRequest request);
 
-    List<ExerciseResponse> getAllExercises(String muscleGroup, String equipment);
+    List<ExerciseResponse> getAllExercises(String search, String muscleGroup, String equipment);
 
     ExerciseResponse getExerciseById(Long id);
 

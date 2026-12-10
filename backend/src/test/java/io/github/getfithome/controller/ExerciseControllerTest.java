@@ -183,10 +183,10 @@ class ExerciseControllerTest {
 
     @Test
     void getAllExercises_returns200() throws Exception {
-        when(exerciseService.getAllExercises(null, null))
+        when(exerciseService.getAllExercises("push", null, null))
                 .thenReturn(List.of(new ExerciseResponse(1L, "Push Up", "Chest", "Bodyweight", null)));
 
-        mockMvc.perform(get("/api/exercises").cookie(authCookie))
+        mockMvc.perform(get("/api/exercises").param("search", "push").cookie(authCookie))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data[0].id").value(1))

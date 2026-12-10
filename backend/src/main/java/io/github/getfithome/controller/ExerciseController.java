@@ -49,9 +49,10 @@ public class ExerciseController {
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<ExerciseResponse>>> getAllExercises(
+            @RequestParam(required = false) String search,
             @RequestParam(required = false) String muscleGroup,
             @RequestParam(required = false) String equipment) {
-        List<ExerciseResponse> exercises = exerciseService.getAllExercises(muscleGroup, equipment);
+        List<ExerciseResponse> exercises = exerciseService.getAllExercises(search, muscleGroup, equipment);
         return ResponseEntity.ok(ApiResponse.success("Exercises retrieved successfully", exercises));
     }
 

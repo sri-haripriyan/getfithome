@@ -1,21 +1,30 @@
 import { useEffect, useState } from "react";
-import "./App.css";
+import {
+  CalendarDays,
+  CalendarPlus,
+  CheckCircle2,
+  Dumbbell,
+  LogOut,
+  PlusCircle,
+} from "lucide-react";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
+import {
+  API_BASE_URL,
+  getCurrentUser,
+  logout,
+  setUnauthorizedHandler,
+} from "@/api/client";
+import { CreateExercisePage } from "@/components/CreateExercisePage";
+import { CreateWorkoutPlanPage } from "@/components/CreateWorkoutPlanPage";
+import { ExercisesPage } from "@/components/ExercisesPage";
+import { LandingPage } from "@/components/LandingPage";
+import { Button } from "@/components/ui/button";
+import { WorkoutLoader } from "@/components/WorkoutLoader";
+import { WorkoutPlansPage } from "@/components/WorkoutPlansPage";
+import { cn } from "@/lib/utils";
+import type { AuthenticatedUser, Exercise, WorkoutPlan } from "@/types/api";
 
-interface AuthenticatedUser {
-  id: number;
-  email: string;
-  username: string;
-}
-
-interface ApiResponse<T> {
-  success: boolean;
-  status: number;
-  message: string;
-  data: T;
-  timestamp: string;
-}
+type ActiveTab = "plans" | "exercises" | "create-plan" | "create-exercise";
 
 function getInitialAuthError(): string | null {
   const params = new URLSearchParams(window.location.search);
@@ -23,52 +32,24 @@ function getInitialAuthError(): string | null {
   return errorParam ? `Google sign-in failed: ${errorParam}` : null;
 }
 
-async function fetchAuthMe(): Promise<
-  | { authenticated: true; user: AuthenticatedUser }
-  | { authenticated: false }
-> {
-  const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
-    method: "GET",
-    credentials: "include",
-  });
-
-  if (response.status === 401) {
-    return { authenticated: false };
-  }
-
-  if (!response.ok) {
-    throw new Error(`Unexpected response status: ${response.status}`);
-  }
-
-  const payload: ApiResponse<AuthenticatedUser> = await response.json();
-  return { authenticated: true, user: payload.data };
-}
-
 function App() {
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loadingAuth, setLoadingAuth] = useState(true);
   const [authError, setAuthError] = useState<string | null>(getInitialAuthError);
   const [sessionExpired, setSessionExpired] = useState(false);
 
-  const handleVerifySession = async () => {
-    setLoading(true);
-    try {
-      const result = await fetchAuthMe();
-      if (result.authenticated) {
-        setUser(result.user);
-        setSessionExpired(false);
-        setAuthError(null);
-      } else {
-        setUser(null);
-        setSessionExpired(true);
-      }
-    } catch (error) {
-      console.error("Failed to check authentication state:", error);
-      setAuthError("Unable to reach authentication server.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [activeTab, setActiveTab] = useState<ActiveTab>("plans");
+  const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null);
+  const [exerciseRefreshSignal, setExerciseRefreshSignal] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setUser(null);
+      setSessionExpired(true);
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -81,15 +62,13 @@ function App() {
     }
 
     let cancelled = false;
-    fetchAuthMe()
-      .then((result) => {
+    getCurrentUser()
+      .then((currentUser) => {
         if (cancelled) return;
-        if (result.authenticated) {
-          setUser(result.user);
+        setUser(currentUser);
+        if (currentUser) {
           setSessionExpired(false);
           setAuthError(null);
-        } else {
-          setUser(null);
         }
       })
       .catch((error) => {
@@ -99,7 +78,7 @@ function App() {
       })
       .finally(() => {
         if (!cancelled) {
-          setLoading(false);
+          setLoadingAuth(false);
         }
       });
 
@@ -108,66 +87,178 @@ function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
   const handleGoogleLogin = () => {
     window.location.href = `${API_BASE_URL}/oauth2/authorization/google`;
   };
 
   const handleLogout = async () => {
     try {
-      await fetch(`${API_BASE_URL}/api/auth/logout`, {
-        method: "POST",
-        credentials: "include",
-      });
+      await logout();
     } finally {
       setUser(null);
       setSessionExpired(false);
+      setActiveTab("plans");
     }
   };
 
+  const handleExerciseCreated = (exercise: Exercise) => {
+    setExerciseRefreshSignal((n) => n + 1);
+    setActiveTab("exercises");
+    setToast(`Added "${exercise.name}" to your library.`);
+  };
+
+  const handlePlanCreated = (plan: WorkoutPlan) => {
+    setSelectedPlanId(plan.id);
+    setActiveTab("plans");
+    setToast(`Created "${plan.name}" with 7 workout days.`);
+  };
+
+  if (loadingAuth) {
+    return (
+      <div className="mx-auto flex min-h-svh w-full max-w-[480px] items-center justify-center border-x border-border/50 bg-background p-6">
+        <WorkoutLoader label="Checking your workout session..." />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="mx-auto flex min-h-svh w-full max-w-[480px] flex-col border-x border-border/50 bg-background">
+        <LandingPage
+          onGoogleLogin={handleGoogleLogin}
+          authError={authError}
+          sessionExpired={sessionExpired}
+        />
+      </div>
+    );
+  }
+
+  const avatarInitial = (user.username || user.email || "U")
+    .slice(0, 1)
+    .toUpperCase();
+
+  const navItems: Array<{
+    id: ActiveTab;
+    label: string;
+    icon: typeof CalendarDays;
+  }> = [
+    { id: "plans", label: "Plans", icon: CalendarDays },
+    { id: "exercises", label: "Exercises", icon: Dumbbell },
+    { id: "create-plan", label: "New Plan", icon: CalendarPlus },
+    { id: "create-exercise", label: "Add Move", icon: PlusCircle },
+  ];
+
   return (
-    <main style={{ maxWidth: "480px", margin: "4rem auto", padding: "1.5rem" }}>
-      <h1>GetFitHome</h1>
+    <div className="relative mx-auto flex min-h-svh w-full max-w-[480px] flex-col border-x border-border/50 bg-background">
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-border bg-background/90 px-4 py-3 backdrop-blur-md">
+        <div className="inline-flex items-center gap-2">
+          <span
+            className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-primary to-emerald-400 text-primary-foreground"
+            aria-hidden="true"
+          >
+            <Dumbbell className="size-4 stroke-[2.5]" />
+          </span>
+          <span className="text-base font-bold tracking-tight">GetFitHome</span>
+        </div>
 
-      {authError && (
-        <p role="alert" style={{ color: "#dc2626", marginBottom: "1rem" }}>
-          {authError}
-        </p>
+        <div className="flex items-center gap-1.5">
+          <span
+            className="inline-flex max-w-[140px] items-center gap-1.5 rounded-full border border-border bg-card py-1 pl-1 pr-2.5"
+            title={user.email}
+          >
+            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">
+              {avatarInitial}
+            </span>
+            <span className="truncate text-xs font-medium">
+              {user.username}
+            </span>
+          </span>
+          <Button
+            type="button"
+            variant="secondary"
+            size="xs"
+            onClick={() => void handleLogout()}
+            aria-label="Log out"
+          >
+            <LogOut className="size-3.5" />
+          </Button>
+        </div>
+      </header>
+
+      {toast && (
+        <div
+          className="sticky top-16 z-30 mx-4 mt-2.5 flex items-center justify-center gap-2 rounded-xl bg-primary px-3.5 py-2.5 text-xs font-bold text-primary-foreground shadow-md"
+          role="status"
+        >
+          <CheckCircle2 className="size-4 shrink-0" />
+          <span>{toast}</span>
+        </div>
       )}
 
-      {sessionExpired && (
-        <p role="status" style={{ color: "#d97706", marginBottom: "1rem" }}>
-          Your session has expired. Please sign in with Google again.
-        </p>
-      )}
+      <main className="flex-1 px-4 pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+        {activeTab === "plans" && (
+          <WorkoutPlansPage
+            selectedPlanId={selectedPlanId}
+            onSelectPlanId={setSelectedPlanId}
+            onOpenCreatePlan={() => setActiveTab("create-plan")}
+            onOpenCreateExercise={() => setActiveTab("create-exercise")}
+          />
+        )}
 
-      {loading ? (
-        <p>Checking session...</p>
-      ) : user ? (
-        <section>
-          <p>
-            Signed in as <strong>{user.username}</strong> ({user.email})
-          </p>
-          <p style={{ fontSize: "0.875rem", opacity: 0.8 }}>
-            User ID: {user.id}
-          </p>
-          <div style={{ display: "flex", gap: "0.75rem", marginTop: "1rem" }}>
-            <button type="button" onClick={() => void handleVerifySession()}>
-              Verify Session
+        {activeTab === "exercises" && (
+          <ExercisesPage
+            refreshSignal={exerciseRefreshSignal}
+            onOpenCreateExercise={() => setActiveTab("create-exercise")}
+          />
+        )}
+
+        {activeTab === "create-plan" && (
+          <CreateWorkoutPlanPage
+            onCreated={handlePlanCreated}
+            onCancel={() => setActiveTab("plans")}
+          />
+        )}
+
+        {activeTab === "create-exercise" && (
+          <CreateExercisePage
+            onCreated={handleExerciseCreated}
+            onCancel={() => setActiveTab("exercises")}
+          />
+        )}
+      </main>
+
+      <nav
+        className="fixed bottom-0 left-1/2 z-25 grid w-full max-w-[480px] -translate-x-1/2 grid-cols-4 gap-1 border-t border-border bg-background/95 px-2 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] backdrop-blur-md"
+        aria-label="Primary navigation"
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveTab(item.id)}
+              className={cn(
+                "flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold transition-colors",
+                active
+                  ? "bg-primary/15 text-primary"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Icon className="size-4" />
+              <span>{item.label}</span>
             </button>
-            <button type="button" onClick={() => void handleLogout()}>
-              Log out
-            </button>
-          </div>
-        </section>
-      ) : (
-        <section>
-          <p>Sign in with your Google account to continue.</p>
-          <button type="button" onClick={handleGoogleLogin}>
-            Continue with Google
-          </button>
-        </section>
-      )}
-    </main>
+          );
+        })}
+      </nav>
+    </div>
   );
 }
 

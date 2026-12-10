@@ -3,6 +3,7 @@ package io.github.getfithome.service.impl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -16,6 +17,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 
 import io.github.getfithome.dto.exercise.CreateExerciseRequest;
 import io.github.getfithome.dto.exercise.CreateExerciseResponse;
@@ -70,15 +72,16 @@ class ExerciseServiceImplTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void getAllExercises_returnsMappedList() {
         Exercise ex = new Exercise();
         ex.setId(2L);
         ex.setName("Plank");
         ex.setMuscleGroup("Core");
-        when(exerciseRepository.findByFilters("Core", null, Sort.by(Sort.Direction.ASC, "name")))
+        when(exerciseRepository.findAll(any(Specification.class), eq(Sort.by(Sort.Direction.ASC, "name"))))
                 .thenReturn(List.of(ex));
 
-        List<ExerciseResponse> results = exerciseService.getAllExercises(" Core ", "  ");
+        List<ExerciseResponse> results = exerciseService.getAllExercises(" plank ", " Core ", "  ");
 
         assertThat(results).hasSize(1);
         assertThat(results.get(0).name()).isEqualTo("Plank");
@@ -124,7 +127,7 @@ class ExerciseServiceImplTest {
 
         assertThatThrownBy(() -> exerciseService.deleteExercise(4L))
                 .isInstanceOf(ResourceConflictException.class);
-        verify(exerciseRepository, never()).delete(any());
+        verify(exerciseRepository, never()).delete(any(Exercise.class));
     }
 
     @Test

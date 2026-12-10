@@ -1,8 +1,11 @@
 package io.github.getfithome.service.impl;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +18,7 @@ import io.github.getfithome.exception.ResourceConflictException;
 import io.github.getfithome.exception.ResourceNotFoundException;
 import io.github.getfithome.repository.ExerciseRepository;
 import io.github.getfithome.service.ExerciseService;
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -49,14 +53,39 @@ public class ExerciseServiceImpl implements ExerciseService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ExerciseResponse> getAllExercises(String muscleGroup, String equipment) {
+    public List<ExerciseResponse> getAllExercises(String search, String muscleGroup, String equipment) {
+        String normalizedSearch = normalizeOptional(search);
         String normalizedMuscleGroup = normalizeOptional(muscleGroup);
         String normalizedEquipment = normalizeOptional(equipment);
 
-        return exerciseRepository.findByFilters(
-                        normalizedMuscleGroup,
-                        normalizedEquipment,
-                        Sort.by(Sort.Direction.ASC, "name"))
+        Specification<Exercise> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (normalizedSearch != null) {
+                String pattern = "%" + normalizedSearch.toLowerCase(Locale.ROOT) + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("name")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("muscleGroup"), "")), pattern)));
+            }
+
+            if (normalizedMuscleGroup != null) {
+                String pattern = "%" + normalizedMuscleGroup.toLowerCase(Locale.ROOT) + "%";
+                predicates.add(cb.like(
+                        cb.lower(cb.coalesce(root.get("muscleGroup"), "")),
+                        pattern));
+            }
+
+            if (normalizedEquipment != null) {
+                String pattern = "%" + normalizedEquipment.toLowerCase(Locale.ROOT) + "%";
+                predicates.add(cb.like(
+                        cb.lower(cb.coalesce(root.get("equipment"), "")),
+                        pattern));
+            }
+
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+
+        return exerciseRepository.findAll(spec, Sort.by(Sort.Direction.ASC, "name"))
                 .stream()
                 .map(ExerciseResponse::from)
                 .toList();
