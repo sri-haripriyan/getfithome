@@ -1,5 +1,8 @@
 package io.github.getfithome.dto.workout;
 
+import java.util.List;
+
+import io.github.getfithome.entity.MuscleGroup;
 import io.github.getfithome.entity.WorkoutExercise;
 
 public record WorkoutExerciseResponse(
@@ -7,7 +10,7 @@ public record WorkoutExerciseResponse(
         Long workoutDayId,
         Long exerciseId,
         String exerciseName,
-        String muscleGroup,
+        List<String> muscleGroups,
         String equipment,
         String position,
         Integer targetSets,
@@ -15,12 +18,17 @@ public record WorkoutExerciseResponse(
         Integer restSeconds) {
 
     public static WorkoutExerciseResponse from(WorkoutExercise we) {
+        List<String> groups = we.getExercise().getMuscleGroups().stream()
+                .map(MuscleGroup::getName)
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .toList();
+
         return new WorkoutExerciseResponse(
                 we.getId(),
                 we.getWorkoutDay().getId(),
                 we.getExercise().getId(),
                 we.getExercise().getName(),
-                we.getExercise().getMuscleGroup(),
+                groups,
                 we.getExercise().getEquipment(),
                 we.getPosition(),
                 we.getTargetSets(),

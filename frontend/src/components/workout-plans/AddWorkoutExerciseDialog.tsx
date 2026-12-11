@@ -221,7 +221,7 @@ export const AddWorkoutExerciseDialog = memo(
                             {ex.name}
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            {[ex.muscleGroup, ex.equipment]
+                            {[...ex.muscleGroups, ex.equipment]
                               .filter(Boolean)
                               .join(" • ") || "General"}
                           </p>

@@ -16,14 +16,14 @@ export interface AuthenticatedUser {
 export interface Exercise {
   id: number;
   name: string;
-  muscleGroup: string | null;
+  muscleGroups: string[];
   equipment: string | null;
   instructions: string | null;
 }
 
 export interface ExercisePayload {
   name: string;
-  muscleGroup: string | null;
+  muscleGroups: string[];
   equipment: string | null;
   instructions: string | null;
 }
@@ -54,7 +54,7 @@ export interface WorkoutExercise {
   workoutDayId: number;
   exerciseId: number;
   exerciseName: string;
-  muscleGroup: string | null;
+  muscleGroups: string[];
   equipment: string | null;
   position: string;
   targetSets: number;

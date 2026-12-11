@@ -1,19 +1,27 @@
 package io.github.getfithome.dto.exercise;
 
+import java.util.List;
+
 import io.github.getfithome.entity.Exercise;
+import io.github.getfithome.entity.MuscleGroup;
 
 public record CreateExerciseResponse(
         Long id,
         String name,
-        String muscleGroup,
+        List<String> muscleGroups,
         String equipment,
         String instructions) {
 
     public static CreateExerciseResponse from(Exercise exercise) {
+        List<String> groups = exercise.getMuscleGroups().stream()
+                .map(MuscleGroup::getName)
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .toList();
+
         return new CreateExerciseResponse(
                 exercise.getId(),
                 exercise.getName(),
-                exercise.getMuscleGroup(),
+                groups,
                 exercise.getEquipment(),
                 exercise.getInstructions());
     }

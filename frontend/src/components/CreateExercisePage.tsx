@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
-import { AlertCircle, ArrowLeft, Check } from "lucide-react";
+import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { AlertCircle, ArrowLeft, Check, Plus, X } from "lucide-react";
 
 import { ApiClientError, createExercise } from "@/api/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -19,6 +20,8 @@ const MUSCLE_GROUPS = [
   "Shoulders",
   "Arms",
   "Core",
+  "Glutes",
+  "Calves",
   "Full Body",
 ];
 
@@ -42,12 +45,57 @@ export function CreateExercisePage({
   onCancel,
 }: CreateExercisePageProps) {
   const [name, setName] = useState("");
-  const [muscleGroup, setMuscleGroup] = useState("");
+  const [selectedMuscleGroups, setSelectedMuscleGroups] = useState<string[]>(
+    [],
+  );
+  const [customMuscleInput, setCustomMuscleInput] = useState("");
   const [equipment, setEquipment] = useState("");
   const [instructions, setInstructions] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const toggleMuscleGroup = (group: string) => {
+    setSelectedMuscleGroups((prev) => {
+      const exists = prev.some(
+        (item) => item.toLowerCase() === group.toLowerCase(),
+      );
+      if (exists) {
+        return prev.filter(
+          (item) => item.toLowerCase() !== group.toLowerCase(),
+        );
+      }
+      return [...prev, group];
+    });
+  };
+
+  const addCustomMuscleGroups = (rawValue: string): string[] => {
+    const additions = rawValue
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+
+    if (additions.length === 0) {
+      return selectedMuscleGroups;
+    }
+
+    const next = [...selectedMuscleGroups];
+    for (const item of additions) {
+      if (!next.some((g) => g.toLowerCase() === item.toLowerCase())) {
+        next.push(item);
+      }
+    }
+    setSelectedMuscleGroups(next);
+    setCustomMuscleInput("");
+    return next;
+  };
+
+  const handleCustomInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      addCustomMuscleGroups(customMuscleInput);
+    }
+  };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -59,11 +107,15 @@ export function CreateExercisePage({
       return;
     }
 
+    const finalMuscleGroups = customMuscleInput.trim()
+      ? addCustomMuscleGroups(customMuscleInput)
+      : selectedMuscleGroups;
+
     setSubmitting(true);
     try {
       const created = await createExercise({
         name: name.trim(),
-        muscleGroup: muscleGroup.trim() || null,
+        muscleGroups: finalMuscleGroups,
         equipment: equipment.trim() || null,
         instructions: instructions.trim() || null,
       });
@@ -80,6 +132,12 @@ export function CreateExercisePage({
     }
   };
 
+  const muscleGroupError =
+    fieldErrors.muscleGroups ??
+    Object.entries(fieldErrors).find(([key]) =>
+      key.startsWith("muscleGroups["),
+    )?.[1];
+
   if (submitting) {
     return <WorkoutLoader label="Saving new exercise to your library..." />;
   }
@@ -90,7 +148,7 @@ export function CreateExercisePage({
         <div>
           <h2 className="text-xl font-bold tracking-tight">Create Exercise</h2>
           <p className="text-xs text-muted-foreground">
-            Add a movement you can reuse in any 7-day workout plan.
+            Select one or more muscle groups and reuse in any workout plan.
           </p>
         </div>
         <Button type="button" variant="secondary" size="sm" onClick={onCancel}>
@@ -131,18 +189,26 @@ export function CreateExercisePage({
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label htmlFor="exercise-muscle">Muscle Group</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="exercise-muscle">Muscle Groups (multi-select)</Label>
+                {selectedMuscleGroups.length > 0 && (
+                  <span className="text-[11px] font-semibold text-primary">
+                    {selectedMuscleGroups.length} selected
+                  </span>
+                )}
+              </div>
+
               <div className="flex flex-wrap gap-1.5">
                 {MUSCLE_GROUPS.map((group) => {
-                  const active =
-                    muscleGroup.toLowerCase() === group.toLowerCase();
+                  const active = selectedMuscleGroups.some(
+                    (item) => item.toLowerCase() === group.toLowerCase(),
+                  );
                   return (
                     <button
                       key={group}
                       type="button"
-                      onClick={() =>
-                        setMuscleGroup((prev) => (prev === group ? "" : group))
-                      }
+                      aria-pressed={active}
+                      onClick={() => toggleMuscleGroup(group)}
                       className={cn(
                         "inline-flex min-h-8 items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
                         active
@@ -156,18 +222,50 @@ export function CreateExercisePage({
                   );
                 })}
               </div>
-              <Input
-                id="exercise-muscle"
-                type="text"
-                value={muscleGroup}
-                maxLength={100}
-                onChange={(e) => setMuscleGroup(e.target.value)}
-                placeholder="Or type a muscle group (e.g. Glutes)"
-              />
-              {fieldErrors.muscleGroup && (
-                <span className="text-xs text-red-400">
-                  {fieldErrors.muscleGroup}
-                </span>
+
+              {selectedMuscleGroups.length > 0 && (
+                <div
+                  className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-background/60 p-2.5"
+                  aria-label="Selected muscle groups"
+                >
+                  {selectedMuscleGroups.map((group) => (
+                    <Badge key={group} className="pr-1.5">
+                      <span>{group}</span>
+                      <button
+                        type="button"
+                        onClick={() => toggleMuscleGroup(group)}
+                        aria-label={`Remove ${group}`}
+                        className="ml-0.5 inline-flex size-4 items-center justify-center rounded-full hover:bg-primary/25"
+                      >
+                        <X className="size-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex gap-2">
+                <Input
+                  id="exercise-muscle"
+                  type="text"
+                  value={customMuscleInput}
+                  maxLength={100}
+                  onChange={(e) => setCustomMuscleInput(e.target.value)}
+                  onKeyDown={handleCustomInputKeyDown}
+                  placeholder="Add custom group (e.g. Forearms, Traps)"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => addCustomMuscleGroups(customMuscleInput)}
+                  disabled={!customMuscleInput.trim()}
+                >
+                  <Plus className="size-4" />
+                  Add
+                </Button>
+              </div>
+              {muscleGroupError && (
+                <span className="text-xs text-red-400">{muscleGroupError}</span>
               )}
             </div>
 

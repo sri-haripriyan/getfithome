@@ -13,6 +13,13 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { Exercise } from "@/types/api";
 import { ExerciseSearchBar } from "./ExerciseSearchBar";
 import { WorkoutLoader } from "./WorkoutLoader";
@@ -31,6 +38,7 @@ export function ExercisesPage({
   const [muscleGroup, setMuscleGroup] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
   const loadExercises = useCallback(async (query: string, muscle: string) => {
@@ -62,15 +70,15 @@ export function ExercisesPage({
   }, [search, muscleGroup, refreshSignal, loadExercises]);
 
   const handleDelete = async (exercise: Exercise) => {
-    setError(null);
+    setDeleteError(null);
     try {
       await deleteExercise(exercise.id);
       setExercises((prev) => prev.filter((item) => item.id !== exercise.id));
     } catch (err) {
-      setError(
+      setDeleteError(
         err instanceof ApiClientError
           ? err.message
-          : "Unable to delete exercise.",
+          : `Unable to delete "${exercise.name}".`,
       );
     }
   };
@@ -143,7 +151,9 @@ export function ExercisesPage({
                           {ex.name}
                         </h3>
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
-                          {ex.muscleGroup && <Badge>{ex.muscleGroup}</Badge>}
+                          {ex.muscleGroups.map((group) => (
+                            <Badge key={group}>{group}</Badge>
+                          ))}
                           {ex.equipment && (
                             <Badge variant="secondary">{ex.equipment}</Badge>
                           )}
@@ -195,6 +205,32 @@ export function ExercisesPage({
           })}
         </ul>
       )}
+
+      <Dialog
+        open={Boolean(deleteError)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteError(null);
+        }}
+      >
+        <DialogContent className="sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
+          <DialogHeader>
+            <div className="mb-1 flex items-center gap-2 text-red-400">
+              <AlertCircle className="size-5 shrink-0" />
+              <DialogTitle>Cannot Delete Exercise</DialogTitle>
+            </div>
+            <DialogDescription className="text-sm text-foreground/90">
+              {deleteError}
+            </DialogDescription>
+          </DialogHeader>
+          <Button
+            type="button"
+            className="w-full"
+            onClick={() => setDeleteError(null)}
+          >
+            Got it
+          </Button>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

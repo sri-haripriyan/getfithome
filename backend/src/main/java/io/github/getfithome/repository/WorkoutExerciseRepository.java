@@ -12,10 +12,10 @@ import io.github.getfithome.entity.WorkoutExercise;
 
 public interface WorkoutExerciseRepository extends JpaRepository<WorkoutExercise, Long> {
 
-    @EntityGraph(attributePaths = { "exercise" })
+    @EntityGraph(attributePaths = { "exercise", "exercise.muscleGroups" })
     List<WorkoutExercise> findAllByWorkoutDayIdOrderByPositionAscIdAsc(Long workoutDayId);
 
-    @EntityGraph(attributePaths = { "exercise" })
+    @EntityGraph(attributePaths = { "exercise", "exercise.muscleGroups" })
     Optional<WorkoutExercise> findByIdAndWorkoutDayIdAndWorkoutDayWorkoutPlanUserId(
             Long id,
             Long workoutDayId,

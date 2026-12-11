@@ -107,9 +107,14 @@ class ExerciseControllerTest {
     }
 
     @Test
-    void createExercise_returns201_whenValid() throws Exception {
+    void createExercise_returns201_whenValidWithMultipleMuscleGroups() throws Exception {
         when(exerciseService.createExercise(any()))
-                .thenReturn(new CreateExerciseResponse(10L, "Squat", "Legs", "Barbell", "Keep back straight"));
+                .thenReturn(new CreateExerciseResponse(
+                        10L,
+                        "Squat",
+                        List.of("Glutes", "Legs"),
+                        "Barbell",
+                        "Keep back straight"));
 
         mockMvc.perform(post("/api/exercises")
                 .cookie(authCookie)
@@ -117,7 +122,7 @@ class ExerciseControllerTest {
                 .content("""
                         {
                           "name": "Squat",
-                          "muscleGroup": "Legs",
+                          "muscleGroups": ["Legs", "Glutes"],
                           "equipment": "Barbell",
                           "instructions": "Keep back straight"
                         }
@@ -128,7 +133,9 @@ class ExerciseControllerTest {
                 .andExpect(jsonPath("$.status").value(201))
                 .andExpect(jsonPath("$.message").value("Exercise created successfully"))
                 .andExpect(jsonPath("$.data.id").value(10))
-                .andExpect(jsonPath("$.data.name").value("Squat"));
+                .andExpect(jsonPath("$.data.name").value("Squat"))
+                .andExpect(jsonPath("$.data.muscleGroups[0]").value("Glutes"))
+                .andExpect(jsonPath("$.data.muscleGroups[1]").value("Legs"));
     }
 
     @Test
@@ -141,14 +148,15 @@ class ExerciseControllerTest {
                 .content("""
                         {
                           "name": "   ",
-                          "muscleGroup": "%s"
+                          "muscleGroups": ["%s"]
                         }
                         """.formatted(longMuscleGroup)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.errors.name").value("Exercise name is required"))
-                .andExpect(jsonPath("$.errors.muscleGroup").value("Muscle group must not exceed 100 characters"));
+                .andExpect(jsonPath("$.errors['muscleGroups[0]']")
+                        .value("Muscle group must not exceed 100 characters"));
     }
 
     @Test
@@ -184,13 +192,19 @@ class ExerciseControllerTest {
     @Test
     void getAllExercises_returns200() throws Exception {
         when(exerciseService.getAllExercises("push", null, null))
-                .thenReturn(List.of(new ExerciseResponse(1L, "Push Up", "Chest", "Bodyweight", null)));
+                .thenReturn(List.of(new ExerciseResponse(
+                        1L,
+                        "Push Up",
+                        List.of("Arms", "Chest"),
+                        "Bodyweight",
+                        null)));
 
         mockMvc.perform(get("/api/exercises").param("search", "push").cookie(authCookie))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data[0].id").value(1))
-                .andExpect(jsonPath("$.data[0].name").value("Push Up"));
+                .andExpect(jsonPath("$.data[0].name").value("Push Up"))
+                .andExpect(jsonPath("$.data[0].muscleGroups[1]").value("Chest"));
     }
 
     @Test
@@ -221,7 +235,12 @@ class ExerciseControllerTest {
     @Test
     void updateExercise_returns200_whenValid() throws Exception {
         when(exerciseService.updateExercise(eq(1L), any()))
-                .thenReturn(new ExerciseResponse(1L, "Diamond Push Up", "Triceps", "Bodyweight", "Hands close"));
+                .thenReturn(new ExerciseResponse(
+                        1L,
+                        "Diamond Push Up",
+                        List.of("Arms", "Chest"),
+                        "Bodyweight",
+                        "Hands close"));
 
         mockMvc.perform(put("/api/exercises/1")
                 .cookie(authCookie)
@@ -229,14 +248,15 @@ class ExerciseControllerTest {
                 .content("""
                         {
                           "name": "Diamond Push Up",
-                          "muscleGroup": "Triceps",
+                          "muscleGroups": ["Arms", "Chest"],
                           "equipment": "Bodyweight",
                           "instructions": "Hands close"
                         }
                         """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.name").value("Diamond Push Up"));
+                .andExpect(jsonPath("$.data.name").value("Diamond Push Up"))
+                .andExpect(jsonPath("$.data.muscleGroups[0]").value("Arms"));
     }
 
     @Test
@@ -247,11 +267,14 @@ class ExerciseControllerTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.message").value("Exercise deleted successfully"));
 
-        doThrow(new ResourceConflictException("Cannot delete exercise with id 2 because it is used in workouts or sessions"))
+        doThrow(new ResourceConflictException(
+                "Cannot delete exercise \"Squat\" because it is used in workouts or sessions"))
                 .when(exerciseService).deleteExercise(2L);
         mockMvc.perform(delete("/api/exercises/2").cookie(authCookie))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.status").value(409));
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message")
+                        .value("Cannot delete exercise \"Squat\" because it is used in workouts or sessions"));
     }
 }

@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,6 +20,7 @@ import io.github.getfithome.dto.workout.CreateWorkoutExerciseRequest;
 import io.github.getfithome.dto.workout.UpdateWorkoutExerciseRequest;
 import io.github.getfithome.dto.workout.WorkoutExerciseResponse;
 import io.github.getfithome.entity.Exercise;
+import io.github.getfithome.entity.MuscleGroup;
 import io.github.getfithome.entity.WorkoutDay;
 import io.github.getfithome.entity.WorkoutExercise;
 import io.github.getfithome.enums.DayType;
@@ -49,10 +51,14 @@ class WorkoutExerciseServiceImplTest {
         day.setId(10L);
         day.setDayType(DayType.TRAINING);
 
+        MuscleGroup legs = new MuscleGroup();
+        legs.setId(1L);
+        legs.setName("Legs");
+
         Exercise exercise = new Exercise();
         exercise.setId(5L);
         exercise.setName("Barbell Squat");
-        exercise.setMuscleGroup("Legs");
+        exercise.setMuscleGroups(Set.of(legs));
         exercise.setEquipment("Barbell");
 
         when(workoutDayRepository.findByIdAndWorkoutPlanUserId(10L, 1L)).thenReturn(Optional.of(day));
