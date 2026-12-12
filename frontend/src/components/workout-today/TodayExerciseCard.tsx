@@ -7,7 +7,6 @@ import {
   Repeat,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -61,15 +60,20 @@ export const TodayExerciseCard = memo(function TodayExerciseCard({
     onComplete(exercise.id, parsedReps);
   };
 
+  const metadataItems = [
+    ...exercise.muscleGroups,
+    ...(exercise.equipment ? [exercise.equipment] : []),
+  ];
+
   return (
     <li
       className={cn(
-        "flex flex-col gap-3 rounded-xl border p-3.5 transition-colors",
+        "flex flex-col gap-2.5 rounded-xl border p-3.5 transition-colors",
         isCompleted
-          ? "border-emerald-500/60 bg-emerald-500/10"
+          ? "border-emerald-500/40 bg-emerald-500/[0.08]"
           : isActive
-            ? "border-orange-400 bg-orange-500/15 ring-1 ring-orange-400/40"
-            : "border-orange-500/45 bg-orange-500/10",
+            ? "border-orange-400/75 bg-orange-500/[0.12]"
+            : "border-orange-500/35 bg-orange-500/[0.07]",
       )}
     >
       <div className="flex items-start gap-3">
@@ -85,48 +89,50 @@ export const TodayExerciseCard = memo(function TodayExerciseCard({
         </span>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <p
-              className={cn(
-                "text-sm font-bold leading-snug",
-                isCompleted ? "text-emerald-200" : "text-orange-200",
-              )}
-            >
-              {exercise.exerciseName}
-            </p>
-          </div>
+          <p
+            className={cn(
+              "text-sm font-bold leading-snug",
+              isCompleted ? "text-emerald-200" : "text-orange-200",
+            )}
+          >
+            {exercise.exerciseName}
+          </p>
 
-          {(exercise.muscleGroups.length > 0 || exercise.equipment) && (
-            <div className="mt-1.5 flex flex-wrap gap-1">
-              {exercise.muscleGroups.map((group) => (
-                <Badge key={group}>{group}</Badge>
-              ))}
-              {exercise.equipment && (
-                <Badge variant="secondary">{exercise.equipment}</Badge>
-              )}
-            </div>
+          {metadataItems.length > 0 && (
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
+              {metadataItems.join(" • ")}
+            </p>
           )}
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1 font-medium text-foreground">
-                <Repeat className="size-3.5 text-primary" />
+                <Repeat
+                  className={cn(
+                    "size-3.5",
+                    isCompleted ? "text-emerald-400" : "text-orange-400",
+                  )}
+                />
                 {exercise.targetSets} sets × {exercise.targetReps} reps
               </span>
               {exercise.restSeconds !== null && (
                 <span className="inline-flex items-center gap-1">
-                  <Clock className="size-3.5 text-primary" />
+                  <Clock
+                    className={cn(
+                      "size-3.5",
+                      isCompleted ? "text-emerald-400" : "text-orange-400",
+                    )}
+                  />
                   {exercise.restSeconds}s rest
                 </span>
               )}
             </div>
 
-            <Button
+            <button
               type="button"
-              variant="secondary"
-              size="xs"
               aria-expanded={showInstructions}
               onClick={() => setShowInstructions((prev) => !prev)}
+              className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               Instructions
               {showInstructions ? (
@@ -134,13 +140,13 @@ export const TodayExerciseCard = memo(function TodayExerciseCard({
               ) : (
                 <ChevronDown className="size-3.5" />
               )}
-            </Button>
+            </button>
           </div>
         </div>
       </div>
 
       {showInstructions && (
-        <div className="rounded-xl border border-border/70 bg-card/70 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+        <div className="ml-11 border-l-2 border-border/60 pl-3 text-xs leading-relaxed text-muted-foreground">
           {exercise.instructions?.trim() ? (
             <p className="whitespace-pre-wrap">{exercise.instructions}</p>
           ) : (
@@ -150,24 +156,24 @@ export const TodayExerciseCard = memo(function TodayExerciseCard({
       )}
 
       {completedReps && (
-        <div className="flex flex-wrap gap-1.5 border-t border-border/70 pt-2.5">
+        <div className="ml-11 flex flex-wrap gap-x-3 gap-y-1 text-xs text-emerald-200/90">
           {completedReps.map((reps, idx) => (
-            <span
-              key={idx}
-              className="rounded-lg bg-secondary px-2.5 py-1 text-xs font-medium text-foreground"
-            >
-              Set {idx + 1}: <strong>{reps}</strong> reps
+            <span key={idx}>
+              Set {idx + 1}: <strong className="font-semibold">{reps}</strong>{" "}
+              reps
             </span>
           ))}
         </div>
       )}
 
       {isActive && (
-        <form
-          onSubmit={handleSubmit}
-          className="flex flex-col gap-3 border-t border-border pt-3"
-        >
-          <p className="text-xs font-semibold text-primary">
+        <form onSubmit={handleSubmit} className="ml-11 flex flex-col gap-3 pt-1">
+          <p
+            className={cn(
+              "text-xs font-semibold",
+              isCompleted ? "text-emerald-300" : "text-orange-300",
+            )}
+          >
             Log reps for each set (leave blank for 0):
           </p>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -184,7 +190,7 @@ export const TodayExerciseCard = memo(function TodayExerciseCard({
                   value={repInputs[idx] ?? ""}
                   onChange={(e) => handleSetRepChange(idx, e.target.value)}
                   placeholder="0"
-                  className="min-h-10 py-1.5"
+                  className="min-h-10 border-white/10 bg-background/60 py-1.5"
                 />
               </div>
             ))}

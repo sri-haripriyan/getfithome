@@ -72,27 +72,28 @@ export const CompletedWorkoutsSection = memo(
 
         <div className="flex flex-col gap-2.5">
           {records.map((record) => (
-            <Card key={record.sessionId} className="border-primary/25">
-              <CardContent className="flex flex-col gap-3 p-4">
+            <Card
+              key={record.sessionId}
+              className="border-border/50 bg-card/60 shadow-none"
+            >
+              <CardContent className="flex flex-col gap-3 p-3.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold">
-                      {record.dayName} • {record.planName}
+                      {record.dayName}
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       Finished at {formatCompletedTime(record.completedAt)}
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <Badge>
-                      <Clock className="size-3" />
-                      {formatDuration(record.durationSeconds)}
-                    </Badge>
-                  </div>
+                  <Badge className="shrink-0 border-0">
+                    <Clock className="size-3" />
+                    {formatDuration(record.durationSeconds)}
+                  </Badge>
                 </div>
 
                 {record.completedExercises.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">
+                  <p className="py-1 text-xs text-muted-foreground">
                     Timer stopped with 0 of {record.totalPlannedExercises}{" "}
                     exercises completed.
                   </p>
@@ -101,7 +102,7 @@ export const CompletedWorkoutsSection = memo(
                     {record.completedExercises.map((ex) => (
                       <li
                         key={ex.id}
-                        className="flex flex-col gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3"
+                        className="flex flex-col gap-1 rounded-lg bg-emerald-500/[0.07] px-3 py-2"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-200">
@@ -112,13 +113,12 @@ export const CompletedWorkoutsSection = memo(
                             Target {ex.targetSets}×{ex.targetReps}
                           </span>
                         </div>
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="flex flex-wrap gap-x-3 gap-y-0.5 pl-5 text-[11px] text-emerald-200/80">
                           {ex.loggedReps.map((reps, idx) => (
-                            <span
-                              key={idx}
-                              className="rounded-md bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground"
-                            >
-                              Set {idx + 1}: <strong>{reps}</strong> reps
+                            <span key={idx}>
+                              Set {idx + 1}:{" "}
+                              <strong className="font-semibold">{reps}</strong>{" "}
+                              reps
                             </span>
                           ))}
                         </div>

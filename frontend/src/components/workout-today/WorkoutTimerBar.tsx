@@ -80,13 +80,11 @@ export const WorkoutTimerBar = memo(function WorkoutTimerBar({
   }
 
   return (
-    <Card className="border-primary/40 bg-primary/10">
+    <Card className="border-primary/25 bg-primary/[0.07] shadow-none">
       <CardContent className="flex flex-col gap-3 p-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="grid size-8 place-items-center rounded-lg bg-primary/20 text-primary">
-              <Timer className="size-4" />
-            </span>
+            <Timer className="size-4 text-primary" />
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 {status === "running"

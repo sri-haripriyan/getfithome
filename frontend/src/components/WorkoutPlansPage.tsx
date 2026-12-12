@@ -420,51 +420,46 @@ export function WorkoutPlansPage({
             />
           )}
 
-          <Card>
-            <CardContent className="flex flex-col gap-3.5 p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <Badge>
-                    <Dumbbell className="size-3" />
-                    {WEEKDAY_NAMES[todayDay.dayOfWeek]} • TRAINING
-                  </Badge>
-                  {todayDay.notes && (
-                    <p className="mt-1.5 text-xs text-muted-foreground">
-                      Focus: {todayDay.notes}
-                    </p>
-                  )}
+          <div className="flex flex-col gap-3">
+            <div className="flex items-start justify-between gap-2 px-0.5">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
+                  <Dumbbell className="size-3.5" />
+                  <span>{WEEKDAY_NAMES[todayDay.dayOfWeek]} • Training</span>
                 </div>
-                <span className="text-xs font-semibold text-muted-foreground">
-                  {orderedExercises.length}{" "}
-                  {orderedExercises.length === 1 ? "move" : "moves"}
-                </span>
-              </div>
-
-              {orderedExercises.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-border p-5 text-center">
-                  <p className="text-xs text-muted-foreground">
-                    No exercises added for {WEEKDAY_NAMES[todayDay.dayOfWeek]}{" "}
-                    yet. Open My Plans to edit this plan.
+                {todayDay.notes && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Focus: {todayDay.notes}
                   </p>
-                </div>
-              ) : (
-                <ul className="flex flex-col gap-2.5">
-                  {orderedExercises.map((item) => (
-                    <TodayExerciseCard
-                      key={item.id}
-                      exercise={item}
-                      isActive={
-                        sessionStatus === "running" &&
-                        item.id === firstNotDoneId
-                      }
-                      completedReps={effectiveCompletedRepsById[item.id]}
-                      onComplete={handleCompleteExercise}
-                    />
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
+                )}
+              </div>
+              <span className="text-xs font-medium text-muted-foreground">
+                {orderedExercises.length}{" "}
+                {orderedExercises.length === 1 ? "move" : "moves"}
+              </span>
+            </div>
+
+            {orderedExercises.length === 0 ? (
+              <p className="py-6 text-center text-xs text-muted-foreground">
+                No exercises added for {WEEKDAY_NAMES[todayDay.dayOfWeek]} yet.
+                Open My Plans to edit this plan.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-2.5">
+                {orderedExercises.map((item) => (
+                  <TodayExerciseCard
+                    key={item.id}
+                    exercise={item}
+                    isActive={
+                      sessionStatus === "running" && item.id === firstNotDoneId
+                    }
+                    completedReps={effectiveCompletedRepsById[item.id]}
+                    onComplete={handleCompleteExercise}
+                  />
+                ))}
+              </ul>
+            )}
+          </div>
 
           <CompletedWorkoutsSection records={completedWorkouts} />
         </div>
