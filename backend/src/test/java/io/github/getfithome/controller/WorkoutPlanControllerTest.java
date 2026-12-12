@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -165,5 +166,26 @@ class WorkoutPlanControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void getActiveWorkoutPlan_andActivateWorkoutPlan_return200() throws Exception {
+        WorkoutPlanResponse active = new WorkoutPlanResponse(
+                10L, "PPL", "6-day split", LocalDate.of(2026, 12, 14), "ACTIVE", List.of());
+
+        when(workoutPlanService.getActiveWorkoutPlan(1L)).thenReturn(active);
+        mockMvc.perform(get("/api/workout-plans/active").cookie(authCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.id").value(10))
+                .andExpect(jsonPath("$.data.status").value("ACTIVE"));
+
+        when(workoutPlanService.activateWorkoutPlan(1L, 12L)).thenReturn(
+                new WorkoutPlanResponse(12L, "Upper Lower", null, null, "ACTIVE", List.of()));
+        mockMvc.perform(patch("/api/workout-plans/12/activate").cookie(authCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.id").value(12))
+                .andExpect(jsonPath("$.data.status").value("ACTIVE"));
     }
 }

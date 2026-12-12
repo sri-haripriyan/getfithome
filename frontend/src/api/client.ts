@@ -1,9 +1,13 @@
 import type {
   ApiResponse,
   AuthenticatedUser,
+  CreateUserMeasurementPayload,
   CreateWorkoutPlanPayload,
   Exercise,
   ExercisePayload,
+  UpdateUserProfilePayload,
+  UserMeasurement,
+  UserProfile,
   WorkoutExercise,
   WorkoutExercisePayload,
   WorkoutPlan,
@@ -147,6 +151,16 @@ export async function getWorkoutPlans(): Promise<WorkoutPlan[]> {
   return request<WorkoutPlan[]>("/api/workout-plans");
 }
 
+export async function getActiveWorkoutPlan(): Promise<WorkoutPlan | null> {
+  return request<WorkoutPlan | null>("/api/workout-plans/active");
+}
+
+export async function activateWorkoutPlan(planId: number): Promise<WorkoutPlan> {
+  return request<WorkoutPlan>(`/api/workout-plans/${planId}/activate`, {
+    method: "PATCH",
+  });
+}
+
 export async function getWorkoutPlanById(planId: number): Promise<WorkoutPlan> {
   return request<WorkoutPlan>(`/api/workout-plans/${planId}`);
 }
@@ -183,4 +197,30 @@ export async function deleteWorkoutExercise(
       method: "DELETE",
     },
   );
+}
+
+export async function getProfile(): Promise<UserProfile> {
+  return request<UserProfile>("/api/profile");
+}
+
+export async function updateProfile(
+  payload: UpdateUserProfilePayload,
+): Promise<UserProfile> {
+  return request<UserProfile>("/api/profile", {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getLatestMeasurement(): Promise<UserMeasurement | null> {
+  return request<UserMeasurement | null>("/api/measurements/latest");
+}
+
+export async function logMeasurement(
+  payload: CreateUserMeasurementPayload,
+): Promise<UserMeasurement> {
+  return request<UserMeasurement>("/api/measurements", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }

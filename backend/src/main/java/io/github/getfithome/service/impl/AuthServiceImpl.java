@@ -26,7 +26,8 @@ public class AuthServiceImpl implements AuthService {
             String provider,
             String providerUserId,
             String email,
-            String name) {
+            String name,
+            String profileImageUrl) {
         AuthProvider authProvider = AuthProvider.valueOf(provider);
 
         // 1. Check whether this provider identity already exists.
@@ -34,19 +35,29 @@ public class AuthServiceImpl implements AuthService {
                 .findByProviderAndProviderUserId(
                         authProvider,
                         providerUserId)
-                .map(UserAuthProvider::getUser)
+                .map(link -> {
+                    User existing = link.getUser();
+                    if (profileImageUrl != null && !profileImageUrl.isBlank()
+                            && !profileImageUrl.equals(existing.getProfileImageUrl())) {
+                        existing.setProfileImageUrl(profileImageUrl);
+                        return userRepository.save(existing);
+                    }
+                    return existing;
+                })
                 .orElseGet(() -> registerNewUser(
                         authProvider,
                         providerUserId,
                         email,
-                        name));
+                        name,
+                        profileImageUrl));
     }
 
     private User registerNewUser(
             AuthProvider provider,
             String providerUserId,
             String email,
-            String name) {
+            String name,
+            String profileImageUrl) {
         // 2. Prevent automatic linking using email alone.
         if (userRepository.findByEmail(email).isPresent()) {
             throw new OAuth2AuthenticationException(
@@ -59,6 +70,9 @@ public class AuthServiceImpl implements AuthService {
         User user = new User();
         user.setEmail(email);
         user.setUsername(name);
+        if (profileImageUrl != null && !profileImageUrl.isBlank()) {
+            user.setProfileImageUrl(profileImageUrl);
+        }
 
         user = userRepository.save(user);
 

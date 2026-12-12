@@ -35,7 +35,7 @@ class AuthServiceImplTest {
     private AuthServiceImpl authService;
 
     @Test
-    void processOAuthLogin_returnsExistingUser_whenProviderIdentityExists() {
+    void processOAuthLogin_returnsExistingUserAndUpdatesPicture_whenProviderIdentityExists() {
         User existingUser = new User();
         existingUser.setId(7L);
         existingUser.setEmail("alice@example.com");
@@ -48,11 +48,17 @@ class AuthServiceImplTest {
 
         when(providerRepository.findByProviderAndProviderUserId(AuthProvider.GOOGLE, "google-sub-123"))
                 .thenReturn(Optional.of(link));
+        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
 
-        User result = authService.processOAuthLogin("GOOGLE", "google-sub-123", "alice@example.com", "Alice");
+        User result = authService.processOAuthLogin(
+                "GOOGLE",
+                "google-sub-123",
+                "alice@example.com",
+                "Alice",
+                "https://lh3.googleusercontent.com/alice.jpg");
 
         assertThat(result).isSameAs(existingUser);
-        verify(userRepository, never()).save(any());
+        assertThat(result.getProfileImageUrl()).isEqualTo("https://lh3.googleusercontent.com/alice.jpg");
     }
 
     @Test
@@ -67,11 +73,17 @@ class AuthServiceImplTest {
             return saved;
         });
 
-        User result = authService.processOAuthLogin("GOOGLE", "google-sub-999", "bob@example.com", "Bob");
+        User result = authService.processOAuthLogin(
+                "GOOGLE",
+                "google-sub-999",
+                "bob@example.com",
+                "Bob",
+                "https://lh3.googleusercontent.com/bob.jpg");
 
         assertThat(result.getId()).isEqualTo(15L);
         assertThat(result.getEmail()).isEqualTo("bob@example.com");
         assertThat(result.getUsername()).isEqualTo("Bob");
+        assertThat(result.getProfileImageUrl()).isEqualTo("https://lh3.googleusercontent.com/bob.jpg");
         verify(providerRepository).save(any(UserAuthProvider.class));
     }
 
@@ -87,9 +99,10 @@ class AuthServiceImplTest {
                 .thenReturn(Optional.of(existing));
 
         assertThatThrownBy(() -> authService.processOAuthLogin(
-                "GOOGLE", "google-sub-456", "carol@example.com", "Carol"))
+                "GOOGLE", "google-sub-456", "carol@example.com", "Carol", null))
                 .isInstanceOf(OAuth2AuthenticationException.class)
                 .satisfies(ex -> assertThat(((OAuth2AuthenticationException) ex).getError().getErrorCode())
                         .isEqualTo("account_linking_required"));
+        verify(userRepository, never()).save(any());
     }
 }

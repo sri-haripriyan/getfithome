@@ -58,6 +58,7 @@ public class WorkoutExerciseServiceImpl implements WorkoutExerciseService {
         workoutExercise.setRestSeconds(request.restSeconds());
 
         WorkoutExercise saved = workoutExerciseRepository.save(workoutExercise);
+        touchWorkoutPlan(workoutDay);
         return WorkoutExerciseResponse.from(saved);
     }
 
@@ -106,6 +107,7 @@ public class WorkoutExerciseServiceImpl implements WorkoutExerciseService {
         workoutExercise.setRestSeconds(request.restSeconds());
 
         WorkoutExercise updated = workoutExerciseRepository.save(workoutExercise);
+        touchWorkoutPlan(workoutDay);
         return WorkoutExerciseResponse.from(updated);
     }
 
@@ -142,6 +144,12 @@ public class WorkoutExerciseServiceImpl implements WorkoutExerciseService {
         if (workoutDay.getDayType() == DayType.REST) {
             throw new IllegalArgumentException(
                     "Cannot add or modify exercises on a REST day (workout day id: " + workoutDay.getId() + ")");
+        }
+    }
+
+    private void touchWorkoutPlan(WorkoutDay workoutDay) {
+        if (workoutDay.getWorkoutPlan() != null) {
+            workoutDay.getWorkoutPlan().setUpdatedAt(java.time.LocalDateTime.now());
         }
     }
 

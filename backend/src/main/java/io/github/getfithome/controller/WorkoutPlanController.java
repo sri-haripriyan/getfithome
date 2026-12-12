@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -50,6 +51,21 @@ public class WorkoutPlanController {
             @AuthenticationPrincipal AuthenticatedUser currentUser) {
         List<WorkoutPlanResponse> plans = workoutPlanService.getWorkoutPlans(currentUser.id());
         return ResponseEntity.ok(ApiResponse.success("Workout plans retrieved successfully", plans));
+    }
+
+    @GetMapping("/active")
+    public ResponseEntity<ApiResponse<WorkoutPlanResponse>> getActiveWorkoutPlan(
+            @AuthenticationPrincipal AuthenticatedUser currentUser) {
+        WorkoutPlanResponse activePlan = workoutPlanService.getActiveWorkoutPlan(currentUser.id());
+        return ResponseEntity.ok(ApiResponse.success("Active workout plan retrieved", activePlan));
+    }
+
+    @PatchMapping("/{planId}/activate")
+    public ResponseEntity<ApiResponse<WorkoutPlanResponse>> activateWorkoutPlan(
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @PathVariable @Positive(message = "Workout plan id must be a positive number") Long planId) {
+        WorkoutPlanResponse activated = workoutPlanService.activateWorkoutPlan(currentUser.id(), planId);
+        return ResponseEntity.ok(ApiResponse.success("Workout plan activated successfully", activated));
     }
 
     @GetMapping("/{planId}")

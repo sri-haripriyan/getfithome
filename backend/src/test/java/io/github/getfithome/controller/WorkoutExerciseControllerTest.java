@@ -97,7 +97,7 @@ class WorkoutExerciseControllerTest {
     @Test
     void addExerciseToWorkoutDay_returns201_whenValid() throws Exception {
         WorkoutExerciseResponse response = new WorkoutExerciseResponse(
-                20L, 10L, 5L, "Squat", List.of("Glutes", "Legs"), "Barbell", "1", 4, 8, 90);
+                20L, 10L, 5L, "Squat", List.of("Glutes", "Legs"), "Barbell", "Keep back straight", "1", 4, 8, 90);
         when(workoutExerciseService.addExerciseToWorkoutDay(eq(1L), eq(10L), any())).thenReturn(response);
 
         mockMvc.perform(post("/api/workout-days/10/exercises")
@@ -168,19 +168,20 @@ class WorkoutExerciseControllerTest {
     void getExercisesForWorkoutDay_returns200() throws Exception {
         when(workoutExerciseService.getExercisesForWorkoutDay(1L, 10L))
                 .thenReturn(List.of(new WorkoutExerciseResponse(
-                        20L, 10L, 5L, "Squat", List.of("Legs"), "Barbell", "1", 4, 8, 90)));
+                        20L, 10L, 5L, "Squat", List.of("Legs"), "Barbell", "Keep back straight", "1", 4, 8, 90)));
 
         mockMvc.perform(get("/api/workout-days/10/exercises").cookie(authCookie))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data[0].exerciseName").value("Squat"));
+                .andExpect(jsonPath("$.data[0].exerciseName").value("Squat"))
+                .andExpect(jsonPath("$.data[0].instructions").value("Keep back straight"));
     }
 
     @Test
     void updateAndDeleteWorkoutExercise_return200() throws Exception {
         when(workoutExerciseService.updateWorkoutExercise(eq(1L), eq(10L), eq(20L), any()))
                 .thenReturn(new WorkoutExerciseResponse(
-                        20L, 10L, 6L, "Front Squat", List.of("Legs"), "Barbell", "2", 5, 5, 120));
+                        20L, 10L, 6L, "Front Squat", List.of("Legs"), "Barbell", "Elbows high", "2", 5, 5, 120));
 
         mockMvc.perform(put("/api/workout-days/10/exercises/20")
                 .cookie(authCookie)

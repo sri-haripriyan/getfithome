@@ -41,10 +41,17 @@ class WorkoutPlanServiceImplTest {
     private WorkoutPlanServiceImpl workoutPlanService;
 
     @Test
-    void createWorkoutPlan_createsPlanWithSevenSortedDays() {
+    void createWorkoutPlan_createsPlanWithSevenSortedDays_andDeactivatesPreviousActive() {
         User user = new User();
         user.setId(1L);
+
+        WorkoutPlan previousActive = new WorkoutPlan();
+        previousActive.setId(5L);
+        previousActive.setStatus("ACTIVE");
+
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(workoutPlanRepository.findAllByUserIdAndStatusIgnoreCase(1L, "ACTIVE"))
+                .thenReturn(List.of(previousActive));
         when(workoutPlanRepository.save(any(WorkoutPlan.class))).thenAnswer(invocation -> {
             WorkoutPlan plan = invocation.getArgument(0);
             plan.setId(10L);
@@ -72,6 +79,7 @@ class WorkoutPlanServiceImplTest {
 
         WorkoutPlanResponse response = workoutPlanService.createWorkoutPlan(1L, request);
 
+        assertThat(previousActive.getStatus()).isEqualTo("INACTIVE");
         assertThat(response.id()).isEqualTo(10L);
         assertThat(response.name()).isEqualTo("Weekly Split");
         assertThat(response.status()).isEqualTo("ACTIVE");
@@ -79,6 +87,29 @@ class WorkoutPlanServiceImplTest {
         assertThat(response.workoutDays())
                 .extracting(d -> d.dayOfWeek())
                 .containsExactly(1, 2, 3, 4, 5, 6, 7);
+    }
+
+    @Test
+    void activateWorkoutPlan_deactivatesOthersAndActivatesTarget() {
+        WorkoutPlan oldActive = new WorkoutPlan();
+        oldActive.setId(5L);
+        oldActive.setStatus("ACTIVE");
+
+        WorkoutPlan target = new WorkoutPlan();
+        target.setId(8L);
+        target.setName("PPL");
+        target.setStatus("INACTIVE");
+
+        when(workoutPlanRepository.findByIdAndUserId(8L, 1L)).thenReturn(Optional.of(target));
+        when(workoutPlanRepository.findAllByUserIdAndStatusIgnoreCase(1L, "ACTIVE"))
+                .thenReturn(List.of(oldActive));
+        when(workoutPlanRepository.save(any(WorkoutPlan.class))).thenAnswer(i -> i.getArgument(0));
+
+        WorkoutPlanResponse response = workoutPlanService.activateWorkoutPlan(1L, 8L);
+
+        assertThat(oldActive.getStatus()).isEqualTo("INACTIVE");
+        assertThat(response.status()).isEqualTo("ACTIVE");
+        assertThat(response.id()).isEqualTo(8L);
     }
 
     @Test

@@ -13,9 +13,17 @@ import { ExercisesPage } from "@/components/ExercisesPage";
 import { LandingPage } from "@/components/LandingPage";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { BottomNav, type ActiveTab } from "@/components/layout/BottomNav";
+import { MyPlansPage } from "@/components/MyPlansPage";
+import { PersonalInformationPage } from "@/components/PersonalInformationPage";
+import { ProfilePage } from "@/components/ProfilePage";
 import { WorkoutLoader } from "@/components/WorkoutLoader";
 import { WorkoutPlansPage } from "@/components/WorkoutPlansPage";
-import type { AuthenticatedUser, Exercise, WorkoutPlan } from "@/types/api";
+import type {
+  AuthenticatedUser,
+  Exercise,
+  UserProfile,
+  WorkoutPlan,
+} from "@/types/api";
 
 function getInitialAuthError(): string | null {
   const params = new URLSearchParams(window.location.search);
@@ -29,8 +37,11 @@ function App() {
   const [authError, setAuthError] = useState<string | null>(getInitialAuthError);
   const [sessionExpired, setSessionExpired] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>("plans");
-  const [createdPlanId, setCreatedPlanId] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState<ActiveTab>("workout");
+  const [planToEdit, setPlanToEdit] = useState<WorkoutPlan | null>(null);
+  const [myPlansReturnTab, setMyPlansReturnTab] =
+    useState<ActiveTab>("workout");
+  const [workoutRefreshSignal, setWorkoutRefreshSignal] = useState(0);
   const [exerciseRefreshSignal, setExerciseRefreshSignal] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -92,18 +103,50 @@ function App() {
     void logout().finally(() => {
       setUser(null);
       setSessionExpired(false);
-      setActiveTab("plans");
+      setPlanToEdit(null);
+      setActiveTab("workout");
     });
   }, []);
 
-  const handleOpenPlans = useCallback(() => setActiveTab("plans"), []);
+  const handleSelectBottomTab = useCallback((tab: ActiveTab) => {
+    if (tab === "create-plan") {
+      setPlanToEdit(null);
+    }
+    if (tab === "my-plans") {
+      setMyPlansReturnTab("workout");
+    }
+    setActiveTab(tab);
+  }, []);
+
+  const handleOpenWorkout = useCallback(() => setActiveTab("workout"), []);
   const handleOpenExercises = useCallback(() => setActiveTab("exercises"), []);
-  const handleOpenCreatePlan = useCallback(
-    () => setActiveTab("create-plan"),
-    [],
-  );
+  const handleOpenCreatePlan = useCallback(() => {
+    setPlanToEdit(null);
+    setActiveTab("create-plan");
+  }, []);
+  const handleOpenEditPlan = useCallback((plan: WorkoutPlan) => {
+    setPlanToEdit(plan);
+    setActiveTab("create-plan");
+  }, []);
   const handleOpenCreateExercise = useCallback(
     () => setActiveTab("create-exercise"),
+    [],
+  );
+  const handleOpenMyPlansFromWorkout = useCallback(() => {
+    setMyPlansReturnTab("workout");
+    setActiveTab("my-plans");
+  }, []);
+  const handleOpenMyPlansFromProfile = useCallback(() => {
+    setMyPlansReturnTab("profile");
+    setActiveTab("my-plans");
+  }, []);
+  const handleCloseMyPlans = useCallback(
+    () => setActiveTab(myPlansReturnTab),
+    [myPlansReturnTab],
+  );
+  const handleOpenProfile = useCallback(() => setActiveTab("profile"), []);
+  const handleOpenPersonalInfo = useCallback(
+    () => setActiveTab("personal-info"),
     [],
   );
 
@@ -113,10 +156,35 @@ function App() {
     setToast(`Added "${exercise.name}" to your library.`);
   }, []);
 
-  const handlePlanCreated = useCallback((plan: WorkoutPlan) => {
-    setCreatedPlanId(plan.id);
-    setActiveTab("plans");
-    setToast(`Created "${plan.name}" with 7 workout days.`);
+  const handlePlanSaved = useCallback((plan: WorkoutPlan) => {
+    setWorkoutRefreshSignal((n) => n + 1);
+    setToast(`Created "${plan.name}". Add exercises to your training days.`);
+  }, []);
+
+  const handleFinishEditingPlan = useCallback(() => {
+    setPlanToEdit(null);
+    setWorkoutRefreshSignal((n) => n + 1);
+    setActiveTab("workout");
+  }, []);
+
+  const handlePlanActivated = useCallback((plan: WorkoutPlan) => {
+    setWorkoutRefreshSignal((n) => n + 1);
+    setActiveTab("workout");
+    setToast(`"${plan.name}" is now your active workout plan.`);
+  }, []);
+
+  const handleProfileUpdated = useCallback((profile: UserProfile) => {
+    setUser((prev) =>
+      prev
+        ? {
+            ...prev,
+            username: profile.username,
+            profileImageUrl: profile.profileImageUrl,
+          }
+        : prev,
+    );
+    setActiveTab("profile");
+    setToast("Personal information updated.");
   }, []);
 
   if (loadingAuth) {
@@ -154,11 +222,11 @@ function App() {
       )}
 
       <main className="flex-1 px-4 pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
-        {activeTab === "plans" && (
+        {activeTab === "workout" && (
           <WorkoutPlansPage
-            initialPlanId={createdPlanId}
+            refreshSignal={workoutRefreshSignal}
             onOpenCreatePlan={handleOpenCreatePlan}
-            onOpenCreateExercise={handleOpenCreateExercise}
+            onOpenMyPlans={handleOpenMyPlansFromWorkout}
           />
         )}
 
@@ -171,8 +239,12 @@ function App() {
 
         {activeTab === "create-plan" && (
           <CreateWorkoutPlanPage
-            onCreated={handlePlanCreated}
-            onCancel={handleOpenPlans}
+            key={planToEdit?.id ?? "new-plan"}
+            initialPlan={planToEdit}
+            onPlanSaved={handlePlanSaved}
+            onFinishEditing={handleFinishEditingPlan}
+            onOpenCreateExercise={handleOpenCreateExercise}
+            onCancel={handleOpenWorkout}
           />
         )}
 
@@ -182,9 +254,34 @@ function App() {
             onCancel={handleOpenExercises}
           />
         )}
+
+        {activeTab === "my-plans" && (
+          <MyPlansPage
+            onBack={handleCloseMyPlans}
+            onOpenCreatePlan={handleOpenCreatePlan}
+            onEditPlan={handleOpenEditPlan}
+            onPlanActivated={handlePlanActivated}
+          />
+        )}
+
+        {activeTab === "profile" && (
+          <ProfilePage
+            user={user}
+            onOpenPersonalInfo={handleOpenPersonalInfo}
+            onOpenMyPlans={handleOpenMyPlansFromProfile}
+            onLogout={handleLogout}
+          />
+        )}
+
+        {activeTab === "personal-info" && (
+          <PersonalInformationPage
+            onBack={handleOpenProfile}
+            onProfileUpdated={handleProfileUpdated}
+          />
+        )}
       </main>
 
-      <BottomNav activeTab={activeTab} onSelectTab={setActiveTab} />
+      <BottomNav activeTab={activeTab} onSelectTab={handleSelectBottomTab} />
     </div>
   );
 }

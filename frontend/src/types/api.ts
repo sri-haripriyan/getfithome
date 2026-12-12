@@ -11,6 +11,42 @@ export interface AuthenticatedUser {
   id: number;
   email: string;
   username: string;
+  profileImageUrl: string | null;
+}
+
+export type Gender = "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY";
+
+export type ExperienceLevel = "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
+
+export interface UserProfile {
+  userId: number;
+  username: string;
+  email: string;
+  profileImageUrl: string | null;
+  dateOfBirth: string | null;
+  gender: Gender | null;
+  experienceLevel: ExperienceLevel | null;
+  fitnessGoal: string | null;
+}
+
+export interface UpdateUserProfilePayload {
+  username: string;
+  dateOfBirth: string | null;
+  gender: Gender | null;
+  experienceLevel: ExperienceLevel | null;
+  fitnessGoal: string | null;
+}
+
+export interface UserMeasurement {
+  id: number;
+  height: number | null;
+  weight: number | null;
+  createdAt: string;
+}
+
+export interface CreateUserMeasurementPayload {
+  height: number | null;
+  weight: number | null;
 }
 
 export interface Exercise {
@@ -56,6 +92,7 @@ export interface WorkoutExercise {
   exerciseName: string;
   muscleGroups: string[];
   equipment: string | null;
+  instructions: string | null;
   position: string;
   targetSets: number;
   targetReps: number;

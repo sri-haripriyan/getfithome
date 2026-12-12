@@ -1,7 +1,9 @@
 package io.github.getfithome.service.impl;
 
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
@@ -23,7 +25,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class WorkoutPlanServiceImpl implements WorkoutPlanService {
 
-    private static final String DEFAULT_STATUS = "ACTIVE";
+    private static final String STATUS_ACTIVE = "ACTIVE";
+    private static final String STATUS_INACTIVE = "INACTIVE";
 
     private final WorkoutPlanRepository workoutPlanRepository;
     private final UserRepository userRepository;
@@ -40,13 +43,21 @@ public class WorkoutPlanServiceImpl implements WorkoutPlanService {
 
         validateSevenUniqueDays(request.workoutDays());
 
+        String normalizedStatus = normalizeOptional(request.status());
+        String effectiveStatus = normalizedStatus != null
+                ? normalizedStatus.toUpperCase(Locale.ROOT)
+                : STATUS_ACTIVE;
+
+        if (STATUS_ACTIVE.equals(effectiveStatus)) {
+            deactivateOtherActivePlans(userId, null);
+        }
+
         WorkoutPlan plan = new WorkoutPlan();
         plan.setUser(user);
         plan.setName(normalizeRequired(request.name(), "Workout plan name is required"));
         plan.setDescription(normalizeOptional(request.description()));
         plan.setStartDate(request.startDate());
-        String normalizedStatus = normalizeOptional(request.status());
-        plan.setStatus(normalizedStatus != null ? normalizedStatus : DEFAULT_STATUS);
+        plan.setStatus(effectiveStatus);
 
         for (WorkoutDayRequest dayReq : request.workoutDays()) {
             WorkoutDay day = new WorkoutDay();
@@ -71,10 +82,48 @@ public class WorkoutPlanServiceImpl implements WorkoutPlanService {
 
     @Override
     @Transactional(readOnly = true)
+    public WorkoutPlanResponse getActiveWorkoutPlan(Long userId) {
+        return workoutPlanRepository
+                .findFirstByUserIdAndStatusIgnoreCaseOrderByUpdatedAtDescIdDesc(userId, STATUS_ACTIVE)
+                .map(WorkoutPlanResponse::from)
+                .orElse(null);
+    }
+
+    @Override
+    @Transactional
+    public WorkoutPlanResponse activateWorkoutPlan(Long userId, Long planId) {
+        WorkoutPlan target = workoutPlanRepository.findByIdAndUserId(planId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Workout plan not found with id: " + planId));
+
+        deactivateOtherActivePlans(userId, planId);
+
+        target.setStatus(STATUS_ACTIVE);
+        target.setUpdatedAt(LocalDateTime.now());
+        WorkoutPlan saved = workoutPlanRepository.save(target);
+        return WorkoutPlanResponse.from(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public WorkoutPlanResponse getWorkoutPlanById(Long userId, Long planId) {
         WorkoutPlan plan = workoutPlanRepository.findByIdAndUserId(planId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Workout plan not found with id: " + planId));
         return WorkoutPlanResponse.from(plan);
+    }
+
+    private void deactivateOtherActivePlans(Long userId, Long excludePlanId) {
+        List<WorkoutPlan> activePlans = workoutPlanRepository
+                .findAllByUserIdAndStatusIgnoreCase(userId, STATUS_ACTIVE);
+
+        for (WorkoutPlan existing : activePlans) {
+            if (excludePlanId == null || !excludePlanId.equals(existing.getId())) {
+                existing.setStatus(STATUS_INACTIVE);
+                existing.setUpdatedAt(LocalDateTime.now());
+            }
+        }
+        if (!activePlans.isEmpty()) {
+            workoutPlanRepository.saveAll(activePlans);
+        }
     }
 
     private void validateSevenUniqueDays(List<WorkoutDayRequest> days) {

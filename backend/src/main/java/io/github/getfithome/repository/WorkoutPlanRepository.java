@@ -15,4 +15,11 @@ public interface WorkoutPlanRepository extends JpaRepository<WorkoutPlan, Long> 
 
     @EntityGraph(attributePaths = { "workoutDays" })
     Optional<WorkoutPlan> findByIdAndUserId(Long id, Long userId);
+
+    @EntityGraph(attributePaths = { "workoutDays" })
+    Optional<WorkoutPlan> findFirstByUserIdAndStatusIgnoreCaseOrderByUpdatedAtDescIdDesc(
+            Long userId,
+            String status);
+
+    List<WorkoutPlan> findAllByUserIdAndStatusIgnoreCase(Long userId, String status);
 }

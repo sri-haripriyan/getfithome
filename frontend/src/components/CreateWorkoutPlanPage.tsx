@@ -1,21 +1,35 @@
-import { useState, type FormEvent } from "react";
-import { AlertCircle, ArrowLeft, Dumbbell, Moon } from "lucide-react";
+import { useCallback, useState, type FormEvent } from "react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  Dumbbell,
+  Moon,
+} from "lucide-react";
 
-import { ApiClientError, createWorkoutPlan } from "@/api/client";
+import {
+  ApiClientError,
+  createWorkoutPlan,
+  deleteWorkoutExercise,
+} from "@/api/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { WorkoutLoader } from "@/components/WorkoutLoader";
+import { ActivePlanView } from "@/components/workout-plans/ActivePlanView";
+import { AddWorkoutExerciseDialog } from "@/components/workout-plans/AddWorkoutExerciseDialog";
 import { cn } from "@/lib/utils";
 import {
   WEEKDAY_NAMES,
   type DayType,
+  type WorkoutDay,
   type WorkoutDayInput,
+  type WorkoutExercise,
   type WorkoutPlan,
 } from "@/types/api";
-import { WorkoutLoader } from "./WorkoutLoader";
 
 function createDefaultWeekdays(): WorkoutDayInput[] {
   return [
@@ -36,14 +50,26 @@ function getTodayIsoDate(): string {
 }
 
 interface CreateWorkoutPlanPageProps {
-  onCreated: (plan: WorkoutPlan) => void;
+  initialPlan?: WorkoutPlan | null;
+  onPlanSaved: (plan: WorkoutPlan) => void;
+  onFinishEditing: () => void;
+  onOpenCreateExercise: () => void;
   onCancel: () => void;
 }
 
 export function CreateWorkoutPlanPage({
-  onCreated,
+  initialPlan = null,
+  onPlanSaved,
+  onFinishEditing,
+  onOpenCreateExercise,
   onCancel,
 }: CreateWorkoutPlanPageProps) {
+  const [editingPlan, setEditingPlan] = useState<WorkoutPlan | null>(
+    initialPlan,
+  );
+  const [targetDay, setTargetDay] = useState<WorkoutDay | null>(null);
+  const [builderError, setBuilderError] = useState<string | null>(null);
+
   const [name, setName] = useState("Home 7-Day Split");
   const [description, setDescription] = useState("");
   const [startDate, setStartDate] = useState(getTodayIsoDate);
@@ -94,7 +120,8 @@ export function CreateWorkoutPlanPage({
           notes: day.notes?.trim() || null,
         })),
       });
-      onCreated(created);
+      setEditingPlan(created);
+      onPlanSaved(created);
     } catch (error) {
       if (error instanceof ApiClientError) {
         setErrorMessage(error.message);
@@ -107,8 +134,108 @@ export function CreateWorkoutPlanPage({
     }
   };
 
+  const handleOpenAddSheet = useCallback((day: WorkoutDay) => {
+    setBuilderError(null);
+    setTargetDay(day);
+  }, []);
+
+  const handleCloseAddSheet = useCallback(() => {
+    setTargetDay(null);
+  }, []);
+
+  const handleExerciseAdded = useCallback(
+    (dayId: number, added: WorkoutExercise) => {
+      setEditingPlan((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          workoutDays: prev.workoutDays.map((day) =>
+            day.id === dayId
+              ? { ...day, exercises: [...day.exercises, added] }
+              : day,
+          ),
+        };
+      });
+    },
+    [],
+  );
+
+  const handleRemoveWorkoutExercise = useCallback(
+    async (dayId: number, workoutExerciseId: number) => {
+      setBuilderError(null);
+      try {
+        await deleteWorkoutExercise(dayId, workoutExerciseId);
+        setEditingPlan((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            workoutDays: prev.workoutDays.map((day) =>
+              day.id === dayId
+                ? {
+                    ...day,
+                    exercises: day.exercises.filter(
+                      (item) => item.id !== workoutExerciseId,
+                    ),
+                  }
+                : day,
+            ),
+          };
+        });
+      } catch (err) {
+        setBuilderError(
+          err instanceof ApiClientError
+            ? err.message
+            : "Could not remove exercise from workout day.",
+        );
+      }
+    },
+    [],
+  );
+
   if (submitting) {
     return <WorkoutLoader label="Building your 7-day workout plan..." />;
+  }
+
+  // Once plan is created (or opened for editing), show the 7-day workout builder
+  if (editingPlan) {
+    return (
+      <section className="flex flex-col gap-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="text-xl font-bold tracking-tight">
+              Configure Workout Plan
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Add exercises to each training day in your 7-day split.
+            </p>
+          </div>
+          <Button type="button" size="sm" onClick={onFinishEditing}>
+            <CheckCircle2 className="size-3.5" />
+            Done
+          </Button>
+        </div>
+
+        {builderError && (
+          <Alert variant="destructive">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <AlertDescription>{builderError}</AlertDescription>
+          </Alert>
+        )}
+
+        <ActivePlanView
+          plan={editingPlan}
+          onAddExercise={handleOpenAddSheet}
+          onRemoveExercise={handleRemoveWorkoutExercise}
+        />
+
+        <AddWorkoutExerciseDialog
+          targetDay={targetDay}
+          onClose={handleCloseAddSheet}
+          onExerciseAdded={handleExerciseAdded}
+          onOpenCreateExercise={onOpenCreateExercise}
+        />
+      </section>
+    );
   }
 
   return (
@@ -119,7 +246,7 @@ export function CreateWorkoutPlanPage({
             Create Workout Plan
           </h2>
           <p className="text-xs text-muted-foreground">
-            Pre-filled 7 weekdays ready to customize. Exercises start empty.
+            Pre-filled 7 weekdays ready to customize. Add exercises next.
           </p>
         </div>
         <Button type="button" variant="secondary" size="sm" onClick={onCancel}>
@@ -269,7 +396,7 @@ export function CreateWorkoutPlanPage({
 
                 <p className="text-[11px] text-muted-foreground">
                   Exercises list: empty ({day.exercises.length}) — add exercises
-                  after saving plan
+                  next
                 </p>
               </CardContent>
             </Card>
@@ -277,7 +404,7 @@ export function CreateWorkoutPlanPage({
         </div>
 
         <Button type="submit" className="w-full">
-          Create 7-Day Workout Plan
+          Create Plan &amp; Add Exercises
         </Button>
       </form>
     </section>

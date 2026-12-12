@@ -6,6 +6,7 @@ import lombok.Setter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,6 +36,15 @@ public class WorkoutPlan {
     @Column(length = 30)
     private String status;
 
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
     @OneToMany(mappedBy = "workoutPlan", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<WorkoutDay> workoutDays = new ArrayList<>();
+
+    @PrePersist
+    @PreUpdate
+    protected void onTouch() {
+        updatedAt = LocalDateTime.now();
+    }
 }

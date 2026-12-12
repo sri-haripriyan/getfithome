@@ -50,7 +50,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         AuthenticatedUser principal = new AuthenticatedUser(
                                 user.getId(),
                                 user.getEmail(),
-                                user.getUsername());
+                                user.getUsername(),
+                                user.getProfileImageUrl());
 
                         var authentication = new UsernamePasswordAuthenticationToken(
                                 principal,

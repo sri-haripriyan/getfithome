@@ -44,13 +44,15 @@ public class CustomOAuthUserService extends OidcUserService {
         }
 
         String name = resolveDisplayName(oidcUser, email);
+        String profileImageUrl = oidcUser.getPicture();
 
         // 4. Find existing user or register a new user.
         authService.processOAuthLogin(
                 provider,
                 providerUserId,
                 email,
-                name);
+                name,
+                profileImageUrl);
 
         // 5. Return authenticated OIDC principal to Spring Security.
         return oidcUser;

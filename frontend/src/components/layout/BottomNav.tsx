@@ -1,24 +1,42 @@
 import { memo } from "react";
-import {
-  CalendarDays,
-  CalendarPlus,
-  Dumbbell,
-  PlusCircle,
-} from "lucide-react";
+import { ClipboardList, Dumbbell, Flame, User } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-export type ActiveTab = "plans" | "exercises" | "create-plan" | "create-exercise";
+export type ActiveTab =
+  | "workout"
+  | "exercises"
+  | "create-plan"
+  | "create-exercise"
+  | "my-plans"
+  | "profile"
+  | "personal-info";
 
 const NAV_ITEMS: Array<{
   id: ActiveTab;
   label: string;
-  icon: typeof CalendarDays;
+  icon: typeof Flame;
+  matches?: ActiveTab[];
 }> = [
-  { id: "plans", label: "Plans", icon: CalendarDays },
-  { id: "exercises", label: "Exercises", icon: Dumbbell },
-  { id: "create-plan", label: "New Plan", icon: CalendarPlus },
-  { id: "create-exercise", label: "Add Move", icon: PlusCircle },
+  { id: "workout", label: "Workout", icon: Flame },
+  {
+    id: "exercises",
+    label: "Exercises",
+    icon: Dumbbell,
+    matches: ["exercises", "create-exercise"],
+  },
+  {
+    id: "my-plans",
+    label: "My Plans",
+    icon: ClipboardList,
+    matches: ["my-plans", "create-plan"],
+  },
+  {
+    id: "profile",
+    label: "Profile",
+    icon: User,
+    matches: ["profile", "personal-info"],
+  },
 ];
 
 interface BottomNavProps {
@@ -37,7 +55,9 @@ export const BottomNav = memo(function BottomNav({
     >
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
-        const active = activeTab === item.id;
+        const active = item.matches
+          ? item.matches.includes(activeTab)
+          : activeTab === item.id;
         return (
           <button
             key={item.id}

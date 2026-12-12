@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import { Dumbbell, LogOut } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ export const AppHeader = memo(function AppHeader({
   user,
   onLogout,
 }: AppHeaderProps) {
+  const [imageError, setImageError] = useState(false);
   const avatarInitial = (user.username || user.email || "U")
     .slice(0, 1)
     .toUpperCase();
@@ -34,9 +35,19 @@ export const AppHeader = memo(function AppHeader({
           className="inline-flex max-w-[140px] items-center gap-1.5 rounded-full border border-border bg-card py-1 pl-1 pr-2.5"
           title={user.email}
         >
-          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">
-            {avatarInitial}
-          </span>
+          {user.profileImageUrl && !imageError ? (
+            <img
+              src={user.profileImageUrl}
+              alt={user.username}
+              onError={() => setImageError(true)}
+              referrerPolicy="no-referrer"
+              className="size-6 shrink-0 rounded-full object-cover"
+            />
+          ) : (
+            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">
+              {avatarInitial}
+            </span>
+          )}
           <span className="truncate text-xs font-medium">{user.username}</span>
         </span>
         <Button
