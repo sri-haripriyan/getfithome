@@ -18,7 +18,6 @@ import {
 } from "@/api/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -168,91 +167,85 @@ export function ProfilePage({
 
   return (
     <section className="flex flex-col gap-4">
-      <Card>
-        <CardContent className="flex items-center gap-4 p-5">
-          {user.profileImageUrl && !imageError ? (
-            <img
-              src={user.profileImageUrl}
-              alt={user.username}
-              onError={() => setImageError(true)}
-              referrerPolicy="no-referrer"
-              className="size-16 shrink-0 rounded-full border-2 border-primary/50 object-cover"
-            />
-          ) : (
-            <div className="grid size-16 shrink-0 place-items-center rounded-full border-2 border-primary/40 bg-primary/15 text-xl font-bold text-primary">
-              {avatarInitial}
-            </div>
-          )}
-
-          <div className="min-w-0 flex-1">
-            <h2 className="truncate text-lg font-bold tracking-tight">
-              {user.username}
-            </h2>
-            <p className="truncate text-xs text-muted-foreground">
-              {user.email}
-            </p>
+      <div className="flex items-center gap-4 py-1">
+        {user.profileImageUrl && !imageError ? (
+          <img
+            src={user.profileImageUrl}
+            alt={user.username}
+            onError={() => setImageError(true)}
+            referrerPolicy="no-referrer"
+            className="size-16 shrink-0 rounded-full object-cover"
+          />
+        ) : (
+          <div className="grid size-16 shrink-0 place-items-center rounded-full bg-primary/15 text-xl font-bold text-primary">
+            {avatarInitial}
           </div>
-        </CardContent>
-      </Card>
+        )}
 
-      <button
-        type="button"
-        onClick={onOpenPersonalInfo}
-        className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-left transition-colors hover:bg-secondary/70 active:scale-[0.99]"
-      >
-        <span className="flex items-center gap-3">
-          <span className="grid size-9 place-items-center rounded-xl bg-primary/15 text-primary">
-            <UserRound className="size-4.5" />
-          </span>
-          <span>
-            <span className="block text-sm font-semibold">
-              Personal Information
-            </span>
-            <span className="block text-xs text-muted-foreground">
-              Name, date of birth, gender, level &amp; goal
-            </span>
-          </span>
-        </span>
-        <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
-      </button>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-lg font-bold tracking-tight">
+            {user.username}
+          </h2>
+          <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+        </div>
+      </div>
 
-      <button
-        type="button"
-        onClick={onOpenMyPlans}
-        className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-left transition-colors hover:bg-secondary/70 active:scale-[0.99]"
-      >
-        <span className="flex items-center gap-3">
-          <span className="grid size-9 place-items-center rounded-xl bg-primary/15 text-primary">
-            <History className="size-4.5" />
-          </span>
-          <span>
-            <span className="block text-sm font-semibold">My Plans</span>
-            <span className="block text-xs text-muted-foreground">
-              Plan creation history &amp; switch active plan
+      <div className="divide-y divide-border/50 border-y border-border/50">
+        <button
+          type="button"
+          onClick={onOpenPersonalInfo}
+          className="flex min-h-14 w-full items-center justify-between gap-3 py-3 text-left transition-colors hover:bg-white/[0.02] active:scale-[0.99]"
+        >
+          <span className="flex items-center gap-3">
+            <UserRound className="size-4.5 shrink-0 text-primary" />
+            <span>
+              <span className="block text-sm font-semibold">
+                Personal Information
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                Name, date of birth, gender, level &amp; goal
+              </span>
             </span>
           </span>
-        </span>
-        <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
-      </button>
+          <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+        </button>
 
-      <button
-        type="button"
-        onClick={onOpenWorkoutHistory}
-        className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-left transition-colors hover:bg-secondary/70 active:scale-[0.99]"
-      >
-        <span className="flex items-center gap-3">
-          <span className="grid size-9 place-items-center rounded-xl bg-primary/15 text-primary">
-            <Dumbbell className="size-4.5" />
-          </span>
-          <span>
-            <span className="block text-sm font-semibold">Workout history</span>
-            <span className="block text-xs text-muted-foreground">
-              Completed sessions &amp; logged sets by day
+        <button
+          type="button"
+          onClick={onOpenMyPlans}
+          className="flex min-h-14 w-full items-center justify-between gap-3 py-3 text-left transition-colors hover:bg-white/[0.02] active:scale-[0.99]"
+        >
+          <span className="flex items-center gap-3">
+            <History className="size-4.5 shrink-0 text-primary" />
+            <span>
+              <span className="block text-sm font-semibold">My Plans</span>
+              <span className="block text-xs text-muted-foreground">
+                Plan creation history &amp; switch active plan
+              </span>
             </span>
           </span>
-        </span>
-        <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
-      </button>
+          <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenWorkoutHistory}
+          className="flex min-h-14 w-full items-center justify-between gap-3 py-3 text-left transition-colors hover:bg-white/[0.02] active:scale-[0.99]"
+        >
+          <span className="flex items-center gap-3">
+            <Dumbbell className="size-4.5 shrink-0 text-primary" />
+            <span>
+              <span className="block text-sm font-semibold">
+                Workout history
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                Completed sessions &amp; logged sets by day
+              </span>
+            </span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+        </button>
+      </div>
 
       {error && (
         <Alert variant="destructive">
@@ -261,58 +254,57 @@ export function ProfilePage({
         </Alert>
       )}
 
-      <Card>
-        <CardContent className="flex flex-col gap-3.5 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h3 className="text-base font-bold">Latest Body Measurements</h3>
-              {measurement && (
-                <p className="text-xs text-muted-foreground">
-                  Updated {formatMeasurementDate(measurement.createdAt)}
-                </p>
-              )}
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={openLogMeasurementSheet}
-            >
-              <Plus className="size-3.5" />
-              {measurement ? "Update" : "Add"}
-            </Button>
-          </div>
-
-          {loadingMeasurement ? (
-            <WorkoutLoader compact label="Loading body measurements..." />
-          ) : !measurement ? (
-            <div className="rounded-xl border border-dashed border-border p-4 text-center">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base font-bold">Latest Body Measurements</h3>
+            {measurement && (
               <p className="text-xs text-muted-foreground">
-                No measurements logged yet. Tap &ldquo;Add&rdquo; to record your
-                height and weight.
+                Updated {formatMeasurementDate(measurement.createdAt)}
               </p>
-            </div>
-          ) : (
-            <>
-              {isMeasurementStale(measurement.createdAt) && (
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2.5">
-                  <p className="text-xs text-foreground">
-                    It&apos;s been 7+ days since your last update. Please enter
-                    your updated height and weight for this workout week.
-                  </p>
-                  <Button
-                    type="button"
-                    size="xs"
-                    className="shrink-0"
-                    onClick={openLogMeasurementSheet}
-                  >
-                    Update
-                  </Button>
-                </div>
-              )}
+            )}
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className="text-primary hover:bg-primary/10 hover:text-primary"
+            onClick={openLogMeasurementSheet}
+          >
+            <Plus className="size-3.5" />
+            {measurement ? "Update" : "Add"}
+          </Button>
+        </div>
 
-              <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1 rounded-xl border border-border bg-background p-3.5">
+        {loadingMeasurement ? (
+          <WorkoutLoader compact label="Loading body measurements..." />
+        ) : !measurement ? (
+          <p className="py-3 text-center text-xs text-muted-foreground">
+            No measurements logged yet. Tap &ldquo;Add&rdquo; to record your
+            height and weight.
+          </p>
+        ) : (
+          <>
+            {isMeasurementStale(measurement.createdAt) && (
+              <div className="flex items-center justify-between gap-3 py-1">
+                <p className="text-xs text-muted-foreground">
+                  It&apos;s been 7+ days since your last update. Please enter
+                  your updated height and weight for this workout week.
+                </p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  className="shrink-0 text-primary hover:bg-primary/10 hover:text-primary"
+                  onClick={openLogMeasurementSheet}
+                >
+                  Update
+                </Button>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1 rounded-xl bg-card/60 p-3.5">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                   <Ruler className="size-3.5 text-primary" />
                   Height
@@ -324,7 +316,7 @@ export function ProfilePage({
                 </strong>
               </div>
 
-              <div className="flex flex-col gap-1 rounded-xl border border-border bg-background p-3.5">
+              <div className="flex flex-col gap-1 rounded-xl bg-card/60 p-3.5">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                   <Scale className="size-3.5 text-primary" />
                   Weight
@@ -335,16 +327,15 @@ export function ProfilePage({
                     : "—"}
                 </strong>
               </div>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+            </div>
+          </>
+        )}
+      </div>
 
       <Button
         type="button"
-        variant="secondary"
-        className="w-full"
+        variant="ghost"
+        className="w-full text-muted-foreground hover:bg-red-500/10 hover:text-red-400"
         onClick={onLogout}
       >
         <LogOut className="size-4" />

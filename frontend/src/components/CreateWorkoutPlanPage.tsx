@@ -13,9 +13,7 @@ import {
   deleteWorkoutExercise,
 } from "@/api/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { WorkoutLoader } from "@/components/WorkoutLoader";
@@ -249,7 +247,7 @@ export function CreateWorkoutPlanPage({
             Pre-filled 7 weekdays ready to customize. Add exercises next.
           </p>
         </div>
-        <Button type="button" variant="secondary" size="sm" onClick={onCancel}>
+        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
           <ArrowLeft className="size-3.5" />
           Back
         </Button>
@@ -263,143 +261,144 @@ export function CreateWorkoutPlanPage({
       )}
 
       <form
-        className="flex flex-col gap-3.5"
+        className="flex flex-col gap-4"
         onSubmit={(e) => void handleSubmit(e)}
       >
-        <Card>
-          <CardContent className="flex flex-col gap-3.5 p-4">
+        <div className="flex flex-col gap-3.5">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="plan-name">
+              Plan Name <span className="text-primary">*</span>
+            </Label>
+            <Input
+              id="plan-name"
+              type="text"
+              value={name}
+              maxLength={100}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Home Strength Split"
+              required
+            />
+            {fieldErrors.name && (
+              <span className="text-xs text-red-400">{fieldErrors.name}</span>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="plan-description">Description</Label>
+            <Input
+              id="plan-description"
+              type="text"
+              value={description}
+              maxLength={255}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="e.g. 5 training days, 2 recovery days"
+            />
+            {fieldErrors.description && (
+              <span className="text-xs text-red-400">
+                {fieldErrors.description}
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="plan-name">
-                Plan Name <span className="text-primary">*</span>
-              </Label>
+              <Label htmlFor="plan-start-date">Start Date</Label>
               <Input
-                id="plan-name"
-                type="text"
-                value={name}
-                maxLength={100}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Home Strength Split"
-                required
+                id="plan-start-date"
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
               />
-              {fieldErrors.name && (
-                <span className="text-xs text-red-400">{fieldErrors.name}</span>
-              )}
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="plan-description">Description</Label>
-              <Input
-                id="plan-description"
-                type="text"
-                value={description}
-                maxLength={255}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="e.g. 5 training days, 2 recovery days"
-              />
-              {fieldErrors.description && (
-                <span className="text-xs text-red-400">
-                  {fieldErrors.description}
-                </span>
-              )}
+              <Label htmlFor="plan-status">Status</Label>
+              <select
+                id="plan-status"
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+                className="flex min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="ACTIVE">ACTIVE</option>
+                <option value="DRAFT">DRAFT</option>
+                <option value="PAUSED">PAUSED</option>
+              </select>
             </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="plan-start-date">Start Date</Label>
-                <Input
-                  id="plan-start-date"
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="plan-status">Status</Label>
-                <select
-                  id="plan-status"
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value)}
-                  className="flex min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <option value="ACTIVE">ACTIVE</option>
-                  <option value="DRAFT">DRAFT</option>
-                  <option value="PAUSED">PAUSED</option>
-                </select>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         <div className="mt-1 flex items-center justify-between">
           <h3 className="text-base font-semibold">7-Day Weekly Schedule</h3>
-          <Badge variant="secondary">Exercises: empty ([])</Badge>
+          <span className="text-xs text-muted-foreground">
+            Exercises: empty ([])
+          </span>
         </div>
 
-        <div className="flex flex-col gap-2.5">
+        <div className="divide-y divide-border/50">
           {workoutDays.map((day) => (
-            <Card key={day.dayOfWeek}>
-              <CardContent className="flex flex-col gap-2.5 p-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-secondary px-2 py-0.5 text-[11px] font-bold text-muted-foreground">
-                      D{day.dayOfWeek}
-                    </span>
-                    <strong className="text-sm font-semibold">
-                      {WEEKDAY_NAMES[day.dayOfWeek]}
-                    </strong>
-                  </div>
-
-                  <div
-                    className="inline-flex rounded-xl border border-border bg-background p-0.5"
-                    role="group"
-                    aria-label={`${WEEKDAY_NAMES[day.dayOfWeek]} day type`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => updateDayType(day.dayOfWeek, "TRAINING")}
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors",
-                        day.dayType === "TRAINING"
-                          ? "bg-primary text-primary-foreground"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      <Dumbbell className="size-3" />
-                      TRAINING
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updateDayType(day.dayOfWeek, "REST")}
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors",
-                        day.dayType === "REST"
-                          ? "bg-secondary text-foreground"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      <Moon className="size-3" />
-                      REST
-                    </button>
-                  </div>
+            <div
+              key={day.dayOfWeek}
+              className="flex flex-col gap-2.5 py-3.5 first:pt-1"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-muted-foreground">
+                    D{day.dayOfWeek}
+                  </span>
+                  <strong className="text-sm font-semibold">
+                    {WEEKDAY_NAMES[day.dayOfWeek]}
+                  </strong>
                 </div>
 
-                <Input
-                  type="text"
-                  value={day.notes ?? ""}
-                  maxLength={255}
-                  onChange={(e) => updateDayNotes(day.dayOfWeek, e.target.value)}
-                  placeholder="Day focus or notes (optional)"
-                  aria-label={`${WEEKDAY_NAMES[day.dayOfWeek]} notes`}
-                  className="min-h-9 py-1.5 text-xs"
-                />
+                <div
+                  className="inline-flex rounded-xl bg-white/[0.04] p-0.5"
+                  role="group"
+                  aria-label={`${WEEKDAY_NAMES[day.dayOfWeek]} day type`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => updateDayType(day.dayOfWeek, "TRAINING")}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors",
+                      day.dayType === "TRAINING"
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <Dumbbell className="size-3" />
+                    TRAINING
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateDayType(day.dayOfWeek, "REST")}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors",
+                      day.dayType === "REST"
+                        ? "bg-sky-500/20 text-sky-300"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <Moon className="size-3" />
+                    REST
+                  </button>
+                </div>
+              </div>
 
-                <p className="text-[11px] text-muted-foreground">
-                  Exercises list: empty ({day.exercises.length}) — add exercises
-                  next
-                </p>
-              </CardContent>
-            </Card>
+              <Input
+                type="text"
+                value={day.notes ?? ""}
+                maxLength={255}
+                onChange={(e) => updateDayNotes(day.dayOfWeek, e.target.value)}
+                placeholder="Day focus or notes (optional)"
+                aria-label={`${WEEKDAY_NAMES[day.dayOfWeek]} notes`}
+                className="min-h-9 py-1.5 text-xs"
+              />
+
+              <p className="text-[11px] text-muted-foreground">
+                Exercises list: empty ({day.exercises.length}) — add exercises
+                next
+              </p>
+            </div>
           ))}
         </div>
 

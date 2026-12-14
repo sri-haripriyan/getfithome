@@ -184,14 +184,15 @@ export const AddWorkoutExerciseDialog = memo(
                 {loading ? (
                   <WorkoutLoader compact label="Finding exercises..." />
                 ) : exercises.length === 0 ? (
-                  <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border p-4 text-center">
+                  <div className="flex flex-col items-center gap-2 py-4 text-center">
                     <p className="text-xs text-muted-foreground">
                       No matching exercises found.
                     </p>
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="ghost"
                       size="xs"
+                      className="text-primary hover:bg-primary/10 hover:text-primary"
                       onClick={() => {
                         onClose();
                         onOpenCreateExercise();
@@ -210,10 +211,10 @@ export const AddWorkoutExerciseDialog = memo(
                         type="button"
                         onClick={() => setSelectedExercise(ex)}
                         className={cn(
-                          "flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors",
+                          "flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition-colors",
                           chosen
-                            ? "border-primary bg-primary/15"
-                            : "border-border bg-background hover:bg-secondary/60",
+                            ? "bg-primary/15"
+                            : "bg-transparent hover:bg-white/[0.04]",
                         )}
                       >
                         <div className="min-w-0">

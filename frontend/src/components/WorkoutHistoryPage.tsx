@@ -3,7 +3,6 @@ import { ArrowLeft, Calendar, Dumbbell, Trophy } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   COMPLETED_WORKOUTS_STORAGE_PREFIX,
   CompletedWorkoutRecordCard,
@@ -129,7 +128,7 @@ export function WorkoutHistoryPage({ onBack }: WorkoutHistoryPageProps) {
   return (
     <section className="flex flex-col gap-4" aria-label="Workout history">
       <div className="flex items-center gap-2.5">
-        <Button type="button" variant="secondary" size="sm" onClick={onBack}>
+        <Button type="button" variant="ghost" size="sm" onClick={onBack}>
           <ArrowLeft className="size-4" />
           Back
         </Button>
@@ -142,18 +141,14 @@ export function WorkoutHistoryPage({ onBack }: WorkoutHistoryPageProps) {
       </div>
 
       {allDays.length === 0 ? (
-        <Card className="border-border/50 bg-card/60 shadow-none">
-          <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
-            <span className="grid size-11 place-items-center rounded-2xl bg-primary/15 text-primary">
-              <Dumbbell className="size-5" />
-            </span>
-            <p className="text-sm font-semibold">No workout history yet</p>
-            <p className="max-w-[260px] text-xs text-muted-foreground">
-              Complete a workout session on the Workout tab and it will appear
-              here.
-            </p>
-          </CardContent>
-        </Card>
+        <div className="flex flex-col items-center gap-2 py-12 text-center">
+          <Dumbbell className="size-6 text-muted-foreground" />
+          <p className="text-sm font-semibold">No workout history yet</p>
+          <p className="max-w-[260px] text-xs text-muted-foreground">
+            Complete a workout session on the Workout tab and it will appear
+            here.
+          </p>
+        </div>
       ) : (
         <div className="flex flex-col gap-5">
           {visibleDays.map((day) => (
@@ -163,7 +158,7 @@ export function WorkoutHistoryPage({ onBack }: WorkoutHistoryPageProps) {
                   <Calendar className="size-4 text-primary" />
                   {formatDayLabel(day.isoDate)}
                 </h3>
-                <Badge variant="secondary">
+                <Badge variant="secondary" className="border-0">
                   <Trophy className="size-3 text-primary" />
                   {day.records.length}{" "}
                   {day.records.length === 1 ? "session" : "sessions"}
@@ -185,8 +180,9 @@ export function WorkoutHistoryPage({ onBack }: WorkoutHistoryPageProps) {
             <div ref={sentinelRef} className="flex justify-center py-2">
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="sm"
+                className="text-primary hover:bg-primary/10 hover:text-primary"
                 onClick={() =>
                   setVisibleCount((prev) =>
                     Math.min(prev + PAGE_SIZE, allDays.length),

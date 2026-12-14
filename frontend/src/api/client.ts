@@ -161,6 +161,14 @@ export async function activateWorkoutPlan(planId: number): Promise<WorkoutPlan> 
   });
 }
 
+export async function deactivateWorkoutPlan(
+  planId: number,
+): Promise<WorkoutPlan> {
+  return request<WorkoutPlan>(`/api/workout-plans/${planId}/deactivate`, {
+    method: "PATCH",
+  });
+}
+
 export async function getWorkoutPlanById(planId: number): Promise<WorkoutPlan> {
   return request<WorkoutPlan>(`/api/workout-plans/${planId}`);
 }

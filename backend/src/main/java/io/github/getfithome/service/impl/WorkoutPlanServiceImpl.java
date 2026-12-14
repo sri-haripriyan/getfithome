@@ -104,6 +104,18 @@ public class WorkoutPlanServiceImpl implements WorkoutPlanService {
     }
 
     @Override
+    @Transactional
+    public WorkoutPlanResponse deactivateWorkoutPlan(Long userId, Long planId) {
+        WorkoutPlan target = workoutPlanRepository.findByIdAndUserId(planId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Workout plan not found with id: " + planId));
+
+        target.setStatus(STATUS_INACTIVE);
+        target.setUpdatedAt(LocalDateTime.now());
+        WorkoutPlan saved = workoutPlanRepository.save(target);
+        return WorkoutPlanResponse.from(saved);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public WorkoutPlanResponse getWorkoutPlanById(Long userId, Long planId) {
         WorkoutPlan plan = workoutPlanRepository.findByIdAndUserId(planId, userId)

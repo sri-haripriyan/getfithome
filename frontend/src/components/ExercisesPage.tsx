@@ -10,9 +10,7 @@ import {
 
 import { ApiClientError, deleteExercise, getExercises } from "@/api/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -92,7 +90,13 @@ export function ExercisesPage({
             Search by name or muscle group across your movements.
           </p>
         </div>
-        <Button type="button" size="sm" onClick={onOpenCreateExercise}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-primary hover:bg-primary/10 hover:text-primary"
+          onClick={onOpenCreateExercise}
+        >
           <Plus className="size-3.5" />
           New
         </Button>
@@ -115,91 +119,85 @@ export function ExercisesPage({
       {loading ? (
         <WorkoutLoader compact label="Searching exercises..." />
       ) : exercises.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-2.5 p-7 text-center">
-            <div className="grid size-11 place-items-center rounded-full bg-secondary text-muted-foreground">
-              <Dumbbell className="size-5" />
-            </div>
-            <p className="text-sm font-bold">No exercises match your search</p>
-            <p className="text-xs text-muted-foreground">
-              {search || muscleGroup
-                ? "Try clearing your search or create a new exercise."
-                : "Add your first exercise to start building workout days."}
-            </p>
-            <Button
-              type="button"
-              size="sm"
-              className="mt-1"
-              onClick={onOpenCreateExercise}
-            >
-              <Plus className="size-3.5" />
-              Create Exercise
-            </Button>
-          </CardContent>
-        </Card>
+        <div className="flex flex-col items-center gap-2.5 py-10 text-center">
+          <Dumbbell className="size-6 text-muted-foreground" />
+          <p className="text-sm font-bold">No exercises match your search</p>
+          <p className="text-xs text-muted-foreground">
+            {search || muscleGroup
+              ? "Try clearing your search or create a new exercise."
+              : "Add your first exercise to start building workout days."}
+          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="mt-1 text-primary hover:bg-primary/10 hover:text-primary"
+            onClick={onOpenCreateExercise}
+          >
+            <Plus className="size-3.5" />
+            Create Exercise
+          </Button>
+        </div>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="divide-y divide-border/50">
           {exercises.map((ex) => {
             const isExpanded = expandedId === ex.id;
+            const metadataItems = [
+              ...ex.muscleGroups,
+              ...(ex.equipment ? [ex.equipment] : []),
+            ];
             return (
-              <li key={ex.id}>
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between gap-2.5">
-                      <div className="min-w-0">
-                        <h3 className="text-base font-semibold leading-snug">
-                          {ex.name}
-                        </h3>
-                        <div className="mt-1.5 flex flex-wrap gap-1.5">
-                          {ex.muscleGroups.map((group) => (
-                            <Badge key={group}>{group}</Badge>
-                          ))}
-                          {ex.equipment && (
-                            <Badge variant="secondary">{ex.equipment}</Badge>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        {ex.instructions && (
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="xs"
-                            onClick={() =>
-                              setExpandedId(isExpanded ? null : ex.id)
-                            }
-                          >
-                            {isExpanded ? (
-                              <>
-                                Hide
-                                <ChevronUp className="size-3.5" />
-                              </>
-                            ) : (
-                              <>
-                                Cues
-                                <ChevronDown className="size-3.5" />
-                              </>
-                            )}
-                          </Button>
-                        )}
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="xs"
-                          onClick={() => void handleDelete(ex)}
-                          aria-label={`Delete ${ex.name}`}
-                        >
-                          <Trash2 className="size-3.5" />
-                        </Button>
-                      </div>
-                    </div>
-                    {isExpanded && ex.instructions && (
-                      <p className="mt-3 whitespace-pre-wrap border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
-                        {ex.instructions}
+              <li key={ex.id} className="py-3.5 first:pt-1">
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="min-w-0">
+                    <h3 className="text-base font-semibold leading-snug">
+                      {ex.name}
+                    </h3>
+                    {metadataItems.length > 0 && (
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {metadataItems.join(" • ")}
                       </p>
                     )}
-                  </CardContent>
-                </Card>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    {ex.instructions && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedId(isExpanded ? null : ex.id)
+                        }
+                        className="inline-flex min-h-8 items-center gap-1 px-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                      >
+                        {isExpanded ? (
+                          <>
+                            Hide
+                            <ChevronUp className="size-3.5" />
+                          </>
+                        ) : (
+                          <>
+                            Cues
+                            <ChevronDown className="size-3.5" />
+                          </>
+                        )}
+                      </button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      className="text-muted-foreground hover:bg-red-500/10 hover:text-red-400"
+                      onClick={() => void handleDelete(ex)}
+                      aria-label={`Delete ${ex.name}`}
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  </div>
+                </div>
+                {isExpanded && ex.instructions && (
+                  <p className="mt-2.5 whitespace-pre-wrap border-l-2 border-border/60 pl-3 text-xs leading-relaxed text-muted-foreground">
+                    {ex.instructions}
+                  </p>
+                )}
               </li>
             );
           })}

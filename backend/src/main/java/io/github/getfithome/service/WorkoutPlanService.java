@@ -15,5 +15,7 @@ public interface WorkoutPlanService {
 
     WorkoutPlanResponse activateWorkoutPlan(Long userId, Long planId);
 
+    WorkoutPlanResponse deactivateWorkoutPlan(Long userId, Long planId);
+
     WorkoutPlanResponse getWorkoutPlanById(Long userId, Long planId);
 }

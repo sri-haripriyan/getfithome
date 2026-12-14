@@ -68,6 +68,14 @@ public class WorkoutPlanController {
         return ResponseEntity.ok(ApiResponse.success("Workout plan activated successfully", activated));
     }
 
+    @PatchMapping("/{planId}/deactivate")
+    public ResponseEntity<ApiResponse<WorkoutPlanResponse>> deactivateWorkoutPlan(
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @PathVariable @Positive(message = "Workout plan id must be a positive number") Long planId) {
+        WorkoutPlanResponse deactivated = workoutPlanService.deactivateWorkoutPlan(currentUser.id(), planId);
+        return ResponseEntity.ok(ApiResponse.success("Workout plan inactivated successfully", deactivated));
+    }
+
     @GetMapping("/{planId}")
     public ResponseEntity<ApiResponse<WorkoutPlanResponse>> getWorkoutPlanById(
             @AuthenticationPrincipal AuthenticatedUser currentUser,

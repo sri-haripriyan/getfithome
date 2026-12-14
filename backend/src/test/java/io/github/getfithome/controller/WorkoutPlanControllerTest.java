@@ -187,5 +187,13 @@ class WorkoutPlanControllerTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.id").value(12))
                 .andExpect(jsonPath("$.data.status").value("ACTIVE"));
+
+        when(workoutPlanService.deactivateWorkoutPlan(1L, 12L)).thenReturn(
+                new WorkoutPlanResponse(12L, "Upper Lower", null, null, "INACTIVE", List.of()));
+        mockMvc.perform(patch("/api/workout-plans/12/deactivate").cookie(authCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.id").value(12))
+                .andExpect(jsonPath("$.data.status").value("INACTIVE"));
     }
 }

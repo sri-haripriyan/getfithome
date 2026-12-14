@@ -113,6 +113,22 @@ class WorkoutPlanServiceImplTest {
     }
 
     @Test
+    void deactivateWorkoutPlan_setsStatusInactive() {
+        WorkoutPlan target = new WorkoutPlan();
+        target.setId(8L);
+        target.setName("PPL");
+        target.setStatus("ACTIVE");
+
+        when(workoutPlanRepository.findByIdAndUserId(8L, 1L)).thenReturn(Optional.of(target));
+        when(workoutPlanRepository.save(any(WorkoutPlan.class))).thenAnswer(i -> i.getArgument(0));
+
+        WorkoutPlanResponse response = workoutPlanService.deactivateWorkoutPlan(1L, 8L);
+
+        assertThat(response.status()).isEqualTo("INACTIVE");
+        assertThat(response.id()).isEqualTo(8L);
+    }
+
+    @Test
     void createWorkoutPlan_throwsIllegalArgument_whenDuplicateDayOfWeek() {
         User user = new User();
         user.setId(1L);

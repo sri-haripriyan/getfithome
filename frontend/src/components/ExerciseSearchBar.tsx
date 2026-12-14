@@ -41,14 +41,14 @@ export function ExerciseSearchBar({
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={placeholder}
           aria-label="Search exercises by name or muscle group"
-          className="bg-card pl-10 pr-10"
+          className="border-border/60 bg-transparent pl-10 pr-10"
         />
         {search && (
           <button
             type="button"
             onClick={() => onSearchChange("")}
             aria-label="Clear search"
-            className="absolute right-2 inline-flex size-7 items-center justify-center rounded-full bg-secondary text-muted-foreground hover:text-foreground"
+            className="absolute right-2 inline-flex size-7 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
           >
             <X className="size-3.5" />
           </button>
@@ -72,10 +72,10 @@ export function ExerciseSearchBar({
                 onMuscleGroupChange(muscle === "All" ? "" : muscle)
               }
               className={cn(
-                "min-h-8 shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                "min-h-8 shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors",
                 active
-                  ? "border-primary bg-primary/15 text-primary"
-                  : "border-border bg-card text-muted-foreground hover:text-foreground",
+                  ? "bg-primary/15 text-primary"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               {muscle}

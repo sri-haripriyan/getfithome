@@ -4,7 +4,6 @@ import { AlertCircle, ArrowLeft, Check } from "lucide-react";
 import { ApiClientError, getProfile, updateProfile } from "@/api/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { WorkoutLoader } from "@/components/WorkoutLoader";
@@ -126,7 +125,7 @@ export function PersonalInformationPage({
   return (
     <section className="flex flex-col gap-3.5">
       <div className="flex items-center gap-3">
-        <Button type="button" variant="secondary" size="sm" onClick={onBack}>
+        <Button type="button" variant="ghost" size="sm" onClick={onBack}>
           <ArrowLeft className="size-4" />
           Back
         </Button>
@@ -147,12 +146,10 @@ export function PersonalInformationPage({
         </Alert>
       )}
 
-      <Card>
-        <CardContent className="p-4">
-          <form
-            className="flex flex-col gap-4"
-            onSubmit={(e) => void handleSubmit(e)}
-          >
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(e) => void handleSubmit(e)}
+      >
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="profile-name">
                 Name <span className="text-primary">*</span>
@@ -213,10 +210,10 @@ export function PersonalInformationPage({
                         )
                       }
                       className={cn(
-                        "inline-flex min-h-8 items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                        "inline-flex min-h-8 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition-colors",
                         active
-                          ? "border-primary bg-primary/15 text-primary"
-                          : "border-border bg-background text-muted-foreground hover:text-foreground",
+                          ? "bg-primary/15 text-primary"
+                          : "bg-white/[0.04] text-muted-foreground hover:text-foreground",
                       )}
                     >
                       {active && <Check className="size-3" />}
@@ -247,10 +244,10 @@ export function PersonalInformationPage({
                         )
                       }
                       className={cn(
-                        "min-h-10 rounded-xl border px-2 py-2 text-xs font-semibold transition-colors",
+                        "min-h-10 rounded-xl px-2 py-2 text-xs font-semibold transition-colors",
                         active
-                          ? "border-primary bg-primary/15 text-primary"
-                          : "border-border bg-background text-muted-foreground hover:text-foreground",
+                          ? "bg-primary/15 text-primary"
+                          : "bg-white/[0.04] text-muted-foreground hover:text-foreground",
                       )}
                     >
                       {option.label}
@@ -279,10 +276,10 @@ export function PersonalInformationPage({
                         setFitnessGoal((prev) => (prev === goal ? "" : goal))
                       }
                       className={cn(
-                        "inline-flex min-h-8 items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                        "inline-flex min-h-8 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition-colors",
                         active
-                          ? "border-primary bg-primary/15 text-primary"
-                          : "border-border bg-background text-muted-foreground hover:text-foreground",
+                          ? "bg-primary/15 text-primary"
+                          : "bg-white/[0.04] text-muted-foreground hover:text-foreground",
                       )}
                     >
                       {active && <Check className="size-3" />}
@@ -310,8 +307,6 @@ export function PersonalInformationPage({
               {saving ? "Saving..." : "Save Changes"}
             </Button>
           </form>
-        </CardContent>
-      </Card>
     </section>
   );
 }

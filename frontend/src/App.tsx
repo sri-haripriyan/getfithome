@@ -174,6 +174,11 @@ function App() {
     setToast(`"${plan.name}" is now your active workout plan.`);
   }, []);
 
+  const handlePlanDeactivated = useCallback((plan: WorkoutPlan) => {
+    setWorkoutRefreshSignal((n) => n + 1);
+    setToast(`"${plan.name}" is now inactive.`);
+  }, []);
+
   const handleProfileUpdated = useCallback((profile: UserProfile) => {
     setUser((prev) =>
       prev
@@ -262,6 +267,7 @@ function App() {
             onOpenCreatePlan={handleOpenCreatePlan}
             onEditPlan={handleOpenEditPlan}
             onPlanActivated={handlePlanActivated}
+            onPlanDeactivated={handlePlanDeactivated}
           />
         )}
 

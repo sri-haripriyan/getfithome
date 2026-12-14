@@ -24,7 +24,7 @@ export const ActivePlanView = memo(function ActivePlanView({
         startDate={plan.startDate}
       />
 
-      <div className="flex flex-col gap-2.5">
+      <div className="divide-y divide-border/50">
         {plan.workoutDays.map((day) => (
           <WorkoutDayCard
             key={day.id}

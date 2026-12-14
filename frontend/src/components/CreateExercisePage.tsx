@@ -5,7 +5,6 @@ import { ApiClientError, createExercise } from "@/api/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -151,7 +150,7 @@ export function CreateExercisePage({
             Select one or more muscle groups and reuse in any workout plan.
           </p>
         </div>
-        <Button type="button" variant="secondary" size="sm" onClick={onCancel}>
+        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
           <ArrowLeft className="size-3.5" />
           Back
         </Button>
@@ -164,12 +163,10 @@ export function CreateExercisePage({
         </Alert>
       )}
 
-      <Card>
-        <CardContent className="p-4">
-          <form
-            className="flex flex-col gap-4"
-            onSubmit={(e) => void handleSubmit(e)}
-          >
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(e) => void handleSubmit(e)}
+      >
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="exercise-name">
                 Exercise Name <span className="text-primary">*</span>
@@ -210,10 +207,10 @@ export function CreateExercisePage({
                       aria-pressed={active}
                       onClick={() => toggleMuscleGroup(group)}
                       className={cn(
-                        "inline-flex min-h-8 items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                        "inline-flex min-h-8 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition-colors",
                         active
-                          ? "border-primary bg-primary/15 text-primary"
-                          : "border-border bg-background text-muted-foreground hover:text-foreground",
+                          ? "bg-primary/15 text-primary"
+                          : "bg-white/[0.04] text-muted-foreground hover:text-foreground",
                       )}
                     >
                       {active && <Check className="size-3" />}
@@ -225,11 +222,11 @@ export function CreateExercisePage({
 
               {selectedMuscleGroups.length > 0 && (
                 <div
-                  className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-background/60 p-2.5"
+                  className="flex flex-wrap gap-1.5"
                   aria-label="Selected muscle groups"
                 >
                   {selectedMuscleGroups.map((group) => (
-                    <Badge key={group} className="pr-1.5">
+                    <Badge key={group} className="border-0 pr-1.5">
                       <span>{group}</span>
                       <button
                         type="button"
@@ -256,7 +253,8 @@ export function CreateExercisePage({
                 />
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="ghost"
+                  className="text-primary hover:bg-primary/10 hover:text-primary"
                   onClick={() => addCustomMuscleGroups(customMuscleInput)}
                   disabled={!customMuscleInput.trim()}
                 >
@@ -282,10 +280,10 @@ export function CreateExercisePage({
                         setEquipment((prev) => (prev === item ? "" : item))
                       }
                       className={cn(
-                        "inline-flex min-h-8 items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                        "inline-flex min-h-8 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition-colors",
                         active
-                          ? "border-primary bg-primary/15 text-primary"
-                          : "border-border bg-background text-muted-foreground hover:text-foreground",
+                          ? "bg-primary/15 text-primary"
+                          : "bg-white/[0.04] text-muted-foreground hover:text-foreground",
                       )}
                     >
                       {active && <Check className="size-3" />}
@@ -332,8 +330,6 @@ export function CreateExercisePage({
               Save Exercise
             </Button>
           </form>
-        </CardContent>
-      </Card>
     </section>
   );
 }
