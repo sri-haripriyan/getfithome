@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   ChevronRight,
+  Dumbbell,
   History,
   LogOut,
   Plus,
@@ -34,7 +35,18 @@ interface ProfilePageProps {
   user: AuthenticatedUser;
   onOpenPersonalInfo: () => void;
   onOpenMyPlans: () => void;
+  onOpenWorkoutHistory: () => void;
   onLogout: () => void;
+}
+
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+function isMeasurementStale(isoString: string): boolean {
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) {
+    return false;
+  }
+  return Date.now() - parsed.getTime() >= SEVEN_DAYS_MS;
 }
 
 function formatMeasurementDate(isoString: string): string {
@@ -53,6 +65,7 @@ export function ProfilePage({
   user,
   onOpenPersonalInfo,
   onOpenMyPlans,
+  onOpenWorkoutHistory,
   onLogout,
 }: ProfilePageProps) {
   const [imageError, setImageError] = useState(false);
@@ -222,6 +235,25 @@ export function ProfilePage({
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
       </button>
 
+      <button
+        type="button"
+        onClick={onOpenWorkoutHistory}
+        className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-left transition-colors hover:bg-secondary/70 active:scale-[0.99]"
+      >
+        <span className="flex items-center gap-3">
+          <span className="grid size-9 place-items-center rounded-xl bg-primary/15 text-primary">
+            <Dumbbell className="size-4.5" />
+          </span>
+          <span>
+            <span className="block text-sm font-semibold">Workout history</span>
+            <span className="block text-xs text-muted-foreground">
+              Completed sessions &amp; logged sets by day
+            </span>
+          </span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+      </button>
+
       {error && (
         <Alert variant="destructive">
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
@@ -261,7 +293,25 @@ export function ProfilePage({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3">
+            <>
+              {isMeasurementStale(measurement.createdAt) && (
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2.5">
+                  <p className="text-xs text-foreground">
+                    It&apos;s been 7+ days since your last update. Please enter
+                    your updated height and weight for this workout week.
+                  </p>
+                  <Button
+                    type="button"
+                    size="xs"
+                    className="shrink-0"
+                    onClick={openLogMeasurementSheet}
+                  >
+                    Update
+                  </Button>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1 rounded-xl border border-border bg-background p-3.5">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                   <Ruler className="size-3.5 text-primary" />
@@ -285,7 +335,8 @@ export function ProfilePage({
                     : "—"}
                 </strong>
               </div>
-            </div>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

@@ -16,6 +16,7 @@ import { BottomNav, type ActiveTab } from "@/components/layout/BottomNav";
 import { MyPlansPage } from "@/components/MyPlansPage";
 import { PersonalInformationPage } from "@/components/PersonalInformationPage";
 import { ProfilePage } from "@/components/ProfilePage";
+import { WorkoutHistoryPage } from "@/components/WorkoutHistoryPage";
 import { WorkoutLoader } from "@/components/WorkoutLoader";
 import { WorkoutPlansPage } from "@/components/WorkoutPlansPage";
 import type {
@@ -269,8 +270,13 @@ function App() {
             user={user}
             onOpenPersonalInfo={handleOpenPersonalInfo}
             onOpenMyPlans={handleOpenMyPlansFromProfile}
+            onOpenWorkoutHistory={() => setActiveTab("workout-history")}
             onLogout={handleLogout}
           />
+        )}
+
+        {activeTab === "workout-history" && (
+          <WorkoutHistoryPage onBack={handleOpenProfile} />
         )}
 
         {activeTab === "personal-info" && (

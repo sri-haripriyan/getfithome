@@ -4,6 +4,9 @@ import { CheckCircle2, Clock, Trophy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 
+export const COMPLETED_WORKOUTS_STORAGE_PREFIX =
+  "getfithome_completed_workouts_";
+
 export interface CompletedExerciseLog {
   id: number;
   exerciseName: string;
@@ -46,6 +49,67 @@ function formatCompletedTime(isoString: string): string {
   });
 }
 
+export const CompletedWorkoutRecordCard = memo(
+  function CompletedWorkoutRecordCard({
+    record,
+  }: {
+    record: CompletedWorkoutRecord;
+  }) {
+    return (
+      <Card className="border-border/50 bg-card/60 shadow-none">
+        <CardContent className="flex flex-col gap-3 p-3.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold">{record.dayName}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Finished at {formatCompletedTime(record.completedAt)}
+              </p>
+            </div>
+            <Badge className="shrink-0 border-0">
+              <Clock className="size-3" />
+              {formatDuration(record.durationSeconds)}
+            </Badge>
+          </div>
+
+          {record.completedExercises.length === 0 ? (
+            <p className="py-1 text-xs text-muted-foreground">
+              Timer stopped with 0 of {record.totalPlannedExercises} exercises
+              completed.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {record.completedExercises.map((ex) => (
+                <li
+                  key={ex.id}
+                  className="flex flex-col gap-1 rounded-lg bg-emerald-500/[0.07] px-3 py-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-200">
+                      <CheckCircle2 className="size-3.5 shrink-0 text-emerald-400" />
+                      {ex.exerciseName}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      Target {ex.targetSets}×{ex.targetReps}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 pl-5 text-[11px] text-emerald-200/80">
+                    {ex.loggedReps.map((reps, idx) => (
+                      <span key={idx}>
+                        Set {idx + 1}:{" "}
+                        <strong className="font-semibold">{reps}</strong> reps
+                      </span>
+                    ))}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    );
+  },
+);
+
 interface CompletedWorkoutsSectionProps {
   records: CompletedWorkoutRecord[];
 }
@@ -72,62 +136,10 @@ export const CompletedWorkoutsSection = memo(
 
         <div className="flex flex-col gap-2.5">
           {records.map((record) => (
-            <Card
+            <CompletedWorkoutRecordCard
               key={record.sessionId}
-              className="border-border/50 bg-card/60 shadow-none"
-            >
-              <CardContent className="flex flex-col gap-3 p-3.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold">
-                      {record.dayName}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      Finished at {formatCompletedTime(record.completedAt)}
-                    </p>
-                  </div>
-                  <Badge className="shrink-0 border-0">
-                    <Clock className="size-3" />
-                    {formatDuration(record.durationSeconds)}
-                  </Badge>
-                </div>
-
-                {record.completedExercises.length === 0 ? (
-                  <p className="py-1 text-xs text-muted-foreground">
-                    Timer stopped with 0 of {record.totalPlannedExercises}{" "}
-                    exercises completed.
-                  </p>
-                ) : (
-                  <ul className="flex flex-col gap-2">
-                    {record.completedExercises.map((ex) => (
-                      <li
-                        key={ex.id}
-                        className="flex flex-col gap-1 rounded-lg bg-emerald-500/[0.07] px-3 py-2"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-200">
-                            <CheckCircle2 className="size-3.5 shrink-0 text-emerald-400" />
-                            {ex.exerciseName}
-                          </span>
-                          <span className="text-[11px] text-muted-foreground">
-                            Target {ex.targetSets}×{ex.targetReps}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap gap-x-3 gap-y-0.5 pl-5 text-[11px] text-emerald-200/80">
-                          {ex.loggedReps.map((reps, idx) => (
-                            <span key={idx}>
-                              Set {idx + 1}:{" "}
-                              <strong className="font-semibold">{reps}</strong>{" "}
-                              reps
-                            </span>
-                          ))}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
+              record={record}
+            />
           ))}
         </div>
       </section>

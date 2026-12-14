@@ -10,7 +10,8 @@ export type ActiveTab =
   | "create-exercise"
   | "my-plans"
   | "profile"
-  | "personal-info";
+  | "personal-info"
+  | "workout-history";
 
 const NAV_ITEMS: Array<{
   id: ActiveTab;
@@ -35,7 +36,7 @@ const NAV_ITEMS: Array<{
     id: "profile",
     label: "Profile",
     icon: User,
-    matches: ["profile", "personal-info"],
+    matches: ["profile", "personal-info", "workout-history"],
   },
 ];
 
