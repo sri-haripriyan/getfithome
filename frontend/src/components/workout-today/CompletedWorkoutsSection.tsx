@@ -1,8 +1,28 @@
 import { memo } from "react";
-import { CheckCircle2, Clock, Trophy } from "lucide-react";
+import { CheckCircle2, Clock, CloudCheck, Trophy } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+
+export function CloudXIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+      <path d="m10.5 11.5 3 3" />
+      <path d="m13.5 11.5-3 3" />
+    </svg>
+  );
+}
 
 export const COMPLETED_WORKOUTS_STORAGE_PREFIX =
   "getfithome_completed_workouts_";
@@ -65,16 +85,24 @@ export const CompletedWorkoutRecordCard = memo(
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="truncate text-sm font-bold">{record.dayName}</p>
-              <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                 <span>Finished at {formatCompletedTime(record.completedAt)}</span>
-                {record.syncStatus === "pending" && (
-                  <span className="text-[11px] font-medium text-amber-300">
-                    • Pending sync
+                {record.syncStatus === "synced" && (
+                  <span
+                    className="inline-flex items-center text-emerald-400"
+                    title="Synced"
+                    aria-label="Synced"
+                  >
+                    <CloudCheck className="size-3.5" />
                   </span>
                 )}
-                {record.syncStatus === "synced" && (
-                  <span className="text-[11px] font-medium text-emerald-300">
-                    • Synced
+                {record.syncStatus === "pending" && (
+                  <span
+                    className="inline-flex items-center text-amber-300"
+                    title="Not synced"
+                    aria-label="Not synced"
+                  >
+                    <CloudXIcon className="size-3.5" />
                   </span>
                 )}
               </p>

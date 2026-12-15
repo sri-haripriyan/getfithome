@@ -26,6 +26,7 @@ import { ProfilePage } from "@/components/ProfilePage";
 import { WorkoutHistoryPage } from "@/components/WorkoutHistoryPage";
 import { WorkoutLoader } from "@/components/WorkoutLoader";
 import { WorkoutPlansPage } from "@/components/WorkoutPlansPage";
+import { CloudXIcon } from "@/components/workout-today/CompletedWorkoutsSection";
 import type {
   AuthenticatedUser,
   Exercise,
@@ -291,7 +292,11 @@ function App() {
       {(!isOnline || pendingSyncCount > 0) && (
         <div className="mx-4 mt-2.5 flex items-center justify-between gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
           <span className="inline-flex items-center gap-1.5">
-            <CloudOff className="size-3.5 shrink-0 text-amber-300" />
+            {pendingSyncCount > 0 ? (
+              <CloudXIcon className="size-3.5 shrink-0 text-amber-300" />
+            ) : (
+              <CloudOff className="size-3.5 shrink-0 text-amber-300" />
+            )}
             {!isOnline
               ? pendingSyncCount > 0
                 ? `Offline • ${pendingSyncCount} ${pendingSyncCount === 1 ? "workout" : "workouts"} queued to sync`
