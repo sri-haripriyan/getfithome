@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, CloudOff, RefreshCw } from "lucide-react";
 
 import {
   API_BASE_URL,
@@ -7,6 +7,13 @@ import {
   logout,
   setUnauthorizedHandler,
 } from "@/api/client";
+import {
+  getCachedUser,
+  getPendingSessionQueue,
+  setCachedUser,
+  SYNC_UPDATED_EVENT,
+  syncPendingWorkoutSessions,
+} from "@/lib/offlineSync";
 import { CreateExercisePage } from "@/components/CreateExercisePage";
 import { CreateWorkoutPlanPage } from "@/components/CreateWorkoutPlanPage";
 import { ExercisesPage } from "@/components/ExercisesPage";
@@ -45,14 +52,69 @@ function App() {
   const [workoutRefreshSignal, setWorkoutRefreshSignal] = useState(0);
   const [exerciseRefreshSignal, setExerciseRefreshSignal] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine,
+  );
+  const [pendingSyncCount, setPendingSyncCount] = useState(
+    () => getPendingSessionQueue().length,
+  );
+  const [syncing, setSyncing] = useState(false);
+
+  const runSessionSync = useCallback(async (showSuccessToast = false) => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      return;
+    }
+    if (getPendingSessionQueue().length === 0) {
+      setPendingSyncCount(0);
+      return;
+    }
+    setSyncing(true);
+    try {
+      const result = await syncPendingWorkoutSessions();
+      setPendingSyncCount(getPendingSessionQueue().length);
+      if (showSuccessToast && result.syncedIds.length > 0) {
+        setToast(
+          `Synced ${result.syncedIds.length} offline ${result.syncedIds.length === 1 ? "workout" : "workouts"} to database.`,
+        );
+      }
+    } finally {
+      setSyncing(false);
+    }
+  }, []);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
+      setCachedUser(null);
       setUser(null);
       setSessionExpired(true);
     });
     return () => setUnauthorizedHandler(null);
   }, []);
+
+  useEffect(() => {
+    const refreshPending = () => {
+      setPendingSyncCount(getPendingSessionQueue().length);
+    };
+    const handleOnline = () => {
+      setIsOnline(true);
+      if (user) {
+        void runSessionSync(true);
+      }
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+    };
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener(SYNC_UPDATED_EVENT, refreshPending);
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener(SYNC_UPDATED_EVENT, refreshPending);
+    };
+  }, [user, runSessionSync]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -69,13 +131,21 @@ function App() {
       .then((currentUser) => {
         if (cancelled) return;
         setUser(currentUser);
+        setCachedUser(currentUser);
         if (currentUser) {
           setSessionExpired(false);
           setAuthError(null);
+          void runSessionSync(false);
         }
       })
       .catch((error) => {
         if (cancelled) return;
+        const cachedUser = getCachedUser();
+        if (cachedUser) {
+          setUser(cachedUser);
+          setAuthError(null);
+          return;
+        }
         console.error("Failed to check authentication state:", error);
         setAuthError("Unable to reach authentication server.");
       })
@@ -88,7 +158,7 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [runSessionSync]);
 
   useEffect(() => {
     if (!toast) return;
@@ -102,6 +172,7 @@ function App() {
 
   const handleLogout = useCallback(() => {
     void logout().finally(() => {
+      setCachedUser(null);
       setUser(null);
       setSessionExpired(false);
       setPlanToEdit(null);
@@ -215,7 +286,31 @@ function App() {
 
   return (
     <div className="relative mx-auto flex min-h-svh w-full max-w-[480px] flex-col border-x border-border/50 bg-background">
-      <AppHeader user={user} onLogout={handleLogout} />
+      <AppHeader user={user} isOnline={isOnline} onLogout={handleLogout} />
+
+      {(!isOnline || pendingSyncCount > 0) && (
+        <div className="mx-4 mt-2.5 flex items-center justify-between gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+          <span className="inline-flex items-center gap-1.5">
+            <CloudOff className="size-3.5 shrink-0 text-amber-300" />
+            {!isOnline
+              ? pendingSyncCount > 0
+                ? `Offline • ${pendingSyncCount} ${pendingSyncCount === 1 ? "workout" : "workouts"} queued to sync`
+                : "Offline mode • workouts saved locally"
+              : `${pendingSyncCount} offline ${pendingSyncCount === 1 ? "workout" : "workouts"} waiting to sync`}
+          </span>
+          {isOnline && pendingSyncCount > 0 && (
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={() => void runSessionSync(true)}
+              className="inline-flex shrink-0 items-center gap-1 font-semibold text-primary hover:underline disabled:opacity-50"
+            >
+              <RefreshCw className={`size-3 ${syncing ? "animate-spin" : ""}`} />
+              {syncing ? "Syncing..." : "Sync now"}
+            </button>
+          )}
+        </div>
+      )}
 
       {toast && (
         <div

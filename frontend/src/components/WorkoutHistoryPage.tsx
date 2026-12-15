@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Calendar, Dumbbell, Trophy } from "lucide-react";
 
+import { getWorkoutSessions } from "@/api/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -8,6 +9,10 @@ import {
   CompletedWorkoutRecordCard,
   type CompletedWorkoutRecord,
 } from "@/components/workout-today/CompletedWorkoutsSection";
+import {
+  mapRemoteSessionToCompletedRecord,
+  SYNC_UPDATED_EVENT,
+} from "@/lib/offlineSync";
 
 const PAGE_SIZE = 5;
 
@@ -96,9 +101,81 @@ interface WorkoutHistoryPageProps {
 }
 
 export function WorkoutHistoryPage({ onBack }: WorkoutHistoryPageProps) {
-  const allDays = useMemo(() => loadWorkoutHistoryDays(), []);
+  const [localDays, setLocalDays] = useState<WorkoutHistoryDay[]>(() =>
+    loadWorkoutHistoryDays(),
+  );
+  const [remoteDays, setRemoteDays] = useState<WorkoutHistoryDay[]>([]);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const refreshLocal = () => {
+      if (!cancelled) {
+        setLocalDays(loadWorkoutHistoryDays());
+      }
+    };
+    window.addEventListener(SYNC_UPDATED_EVENT, refreshLocal);
+
+    if (typeof navigator === "undefined" || navigator.onLine) {
+      getWorkoutSessions()
+        .then((sessions) => {
+          if (cancelled) return;
+          const byDate = new Map<string, CompletedWorkoutRecord[]>();
+          for (const session of sessions) {
+            const list = byDate.get(session.scheduledDate) ?? [];
+            list.push(mapRemoteSessionToCompletedRecord(session));
+            byDate.set(session.scheduledDate, list);
+          }
+          const grouped: WorkoutHistoryDay[] = Array.from(byDate.entries())
+            .map(([isoDate, records]) => ({ isoDate, records }))
+            .sort((a, b) => b.isoDate.localeCompare(a.isoDate));
+          setRemoteDays(grouped);
+        })
+        .catch(() => {
+          // Offline or unreachable — use local history
+        });
+    }
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener(SYNC_UPDATED_EVENT, refreshLocal);
+    };
+  }, []);
+
+  const allDays = useMemo(() => {
+    const mergedByDate = new Map<string, Map<string, CompletedWorkoutRecord>>();
+
+    for (const day of remoteDays) {
+      const map = new Map<string, CompletedWorkoutRecord>();
+      for (const rec of day.records) {
+        map.set(rec.sessionId, rec);
+      }
+      mergedByDate.set(day.isoDate, map);
+    }
+
+    for (const day of localDays) {
+      const map =
+        mergedByDate.get(day.isoDate) ??
+        new Map<string, CompletedWorkoutRecord>();
+      for (const rec of day.records) {
+        if (!map.has(rec.sessionId)) {
+          map.set(rec.sessionId, rec);
+        }
+      }
+      mergedByDate.set(day.isoDate, map);
+    }
+
+    return Array.from(mergedByDate.entries())
+      .map(([isoDate, map]) => ({
+        isoDate,
+        records: Array.from(map.values()).sort((a, b) =>
+          b.completedAt.localeCompare(a.completedAt),
+        ),
+      }))
+      .sort((a, b) => b.isoDate.localeCompare(a.isoDate));
+  }, [localDays, remoteDays]);
 
   const visibleDays = useMemo(
     () => allDays.slice(0, visibleCount),

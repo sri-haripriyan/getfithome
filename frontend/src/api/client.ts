@@ -3,6 +3,7 @@ import type {
   AuthenticatedUser,
   CreateUserMeasurementPayload,
   CreateWorkoutPlanPayload,
+  CreateWorkoutSessionPayload,
   Exercise,
   ExercisePayload,
   UpdateUserProfilePayload,
@@ -11,6 +12,7 @@ import type {
   WorkoutExercise,
   WorkoutExercisePayload,
   WorkoutPlan,
+  WorkoutSessionResponse,
 } from "../types/api";
 
 export const API_BASE_URL =
@@ -231,4 +233,20 @@ export async function logMeasurement(
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export async function syncWorkoutSessions(
+  sessions: CreateWorkoutSessionPayload[],
+): Promise<WorkoutSessionResponse[]> {
+  return request<WorkoutSessionResponse[]>("/api/workout-sessions/sync", {
+    method: "POST",
+    body: JSON.stringify({ sessions }),
+  });
+}
+
+export async function getWorkoutSessions(
+  date?: string,
+): Promise<WorkoutSessionResponse[]> {
+  const query = date ? `?date=${encodeURIComponent(date)}` : "";
+  return request<WorkoutSessionResponse[]>(`/api/workout-sessions${query}`);
 }

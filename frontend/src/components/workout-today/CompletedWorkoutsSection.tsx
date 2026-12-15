@@ -9,6 +9,7 @@ export const COMPLETED_WORKOUTS_STORAGE_PREFIX =
 
 export interface CompletedExerciseLog {
   id: number;
+  exerciseId?: number;
   exerciseName: string;
   position: string;
   targetSets: number;
@@ -21,10 +22,13 @@ export interface CompletedWorkoutRecord {
   planId: number;
   planName: string;
   dayName: string;
+  workoutDayId?: number;
+  scheduledDate?: string;
   completedAt: string;
   durationSeconds: number;
   totalPlannedExercises: number;
   completedExercises: CompletedExerciseLog[];
+  syncStatus?: "pending" | "synced";
 }
 
 function formatDuration(totalSeconds: number): string {
@@ -61,8 +65,18 @@ export const CompletedWorkoutRecordCard = memo(
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="truncate text-sm font-bold">{record.dayName}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Finished at {formatCompletedTime(record.completedAt)}
+              <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span>Finished at {formatCompletedTime(record.completedAt)}</span>
+                {record.syncStatus === "pending" && (
+                  <span className="text-[11px] font-medium text-amber-300">
+                    • Pending sync
+                  </span>
+                )}
+                {record.syncStatus === "synced" && (
+                  <span className="text-[11px] font-medium text-emerald-300">
+                    • Synced
+                  </span>
+                )}
               </p>
             </div>
             <Badge className="shrink-0 border-0">

@@ -133,3 +133,63 @@ export interface WorkoutExercisePayload {
   targetReps: number;
   restSeconds: number | null;
 }
+
+export interface ExerciseSetLogPayload {
+  setNumber: number;
+  actualReps: number;
+  actualWeight?: number | null;
+  restSeconds?: number | null;
+}
+
+export interface SessionExercisePayload {
+  workoutExerciseId: number | null;
+  exerciseId: number;
+  position: number;
+  status: "PENDING" | "IN_PROGRESS" | "COMPLETED" | "SKIPPED";
+  sets: ExerciseSetLogPayload[];
+}
+
+export interface CreateWorkoutSessionPayload {
+  clientSessionId: string;
+  workoutDayId: number;
+  scheduledDate: string;
+  startedAt: string;
+  completedAt: string;
+  durationSeconds: number;
+  status: "IN_PROGRESS" | "COMPLETED" | "ABANDONED";
+  exercises: SessionExercisePayload[];
+}
+
+export interface ExerciseSetLogResponse {
+  setNumber: number;
+  actualReps: number;
+  actualWeight: number | null;
+  restSeconds: number | null;
+}
+
+export interface SessionExerciseResponse {
+  id: number;
+  workoutExerciseId: number | null;
+  exerciseId: number;
+  exerciseName: string;
+  position: number;
+  status: string;
+  targetSets: number | null;
+  targetReps: number | null;
+  sets: ExerciseSetLogResponse[];
+}
+
+export interface WorkoutSessionResponse {
+  id: number;
+  clientSessionId: string | null;
+  planId: number;
+  planName: string;
+  workoutDayId: number;
+  dayName: string;
+  scheduledDate: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  durationSeconds: number;
+  status: string;
+  exercises: SessionExerciseResponse[];
+}

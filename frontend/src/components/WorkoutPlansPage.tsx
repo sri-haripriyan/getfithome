@@ -7,7 +7,11 @@ import {
   Moon,
 } from "lucide-react";
 
-import { ApiClientError, getActiveWorkoutPlan } from "@/api/client";
+import {
+  ApiClientError,
+  getActiveWorkoutPlan,
+  getWorkoutSessions,
+} from "@/api/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,6 +26,15 @@ import {
   WorkoutTimerBar,
   type SessionStatus,
 } from "@/components/workout-today/WorkoutTimerBar";
+import {
+  enqueueSessionForSync,
+  getCachedActivePlan,
+  mapRemoteSessionToCompletedRecord,
+  setCachedActivePlan,
+  SYNC_UPDATED_EVENT,
+  syncPendingWorkoutSessions,
+  toLocalDateTimeString,
+} from "@/lib/offlineSync";
 import { WEEKDAY_NAMES, type WorkoutPlan } from "@/types/api";
 
 interface WorkoutPlansPageProps {
@@ -120,6 +133,7 @@ export function WorkoutPlansPage({
       .then((plan) => {
         if (!cancelled) {
           setActivePlan(plan);
+          setCachedActivePlan(plan);
           setError(null);
           setSessionStatus("idle");
           setCompletedRepsById({});
@@ -127,7 +141,12 @@ export function WorkoutPlansPage({
         }
       })
       .catch((err) => {
-        if (!cancelled) {
+        if (cancelled) return;
+        const cached = getCachedActivePlan();
+        if (cached && !(err instanceof ApiClientError && err.status === 401)) {
+          setActivePlan(cached);
+          setError(null);
+        } else {
           setError(
             err instanceof ApiClientError
               ? err.message
@@ -145,6 +164,47 @@ export function WorkoutPlansPage({
       cancelled = true;
     };
   }, [refreshSignal]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const refreshFromLocal = () => {
+      if (!cancelled) {
+        setCompletedWorkouts(loadCompletedForDate(today.isoDate));
+      }
+    };
+
+    window.addEventListener(SYNC_UPDATED_EVENT, refreshFromLocal);
+
+    if (typeof navigator === "undefined" || navigator.onLine) {
+      getWorkoutSessions(today.isoDate)
+        .then((remoteSessions) => {
+          if (cancelled) return;
+          const remoteRecords = remoteSessions.map(
+            mapRemoteSessionToCompletedRecord,
+          );
+          setCompletedWorkouts((prev) => {
+            const remoteIds = new Set(remoteRecords.map((r) => r.sessionId));
+            const localPending = prev.filter(
+              (r) => !remoteIds.has(r.sessionId) && r.syncStatus === "pending",
+            );
+            const merged = [...localPending, ...remoteRecords].sort((a, b) =>
+              b.completedAt.localeCompare(a.completedAt),
+            );
+            saveCompletedForDate(today.isoDate, merged);
+            return merged;
+          });
+        })
+        .catch(() => {
+          // Offline or unreachable — keep locally stored sessions
+        });
+    }
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener(SYNC_UPDATED_EVENT, refreshFromLocal);
+    };
+  }, [today.isoDate, refreshSignal]);
 
   const notStartedYet = Boolean(
     activePlan?.startDate && today.isoDate < activePlan.startDate,
@@ -239,6 +299,7 @@ export function WorkoutPlansPage({
         )
         .map((ex) => ({
           id: ex.id,
+          exerciseId: ex.exerciseId,
           exerciseName: ex.exerciseName,
           position: ex.position,
           targetSets: ex.targetSets,
@@ -246,15 +307,24 @@ export function WorkoutPlansPage({
           loggedReps: repsSnapshot[ex.id],
         }));
 
+      const now = new Date();
+      const startedAt = new Date(
+        now.getTime() - elapsedSecondsRef.current * 1000,
+      );
+      const clientSessionId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
       const newRecord: CompletedWorkoutRecord = {
-        sessionId: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        sessionId: clientSessionId,
         planId: activePlan.id,
         planName: activePlan.name,
         dayName: WEEKDAY_NAMES[todayDay.dayOfWeek],
-        completedAt: new Date().toISOString(),
+        workoutDayId: todayDay.id,
+        scheduledDate: today.isoDate,
+        completedAt: now.toISOString(),
         durationSeconds: elapsedSecondsRef.current,
         totalPlannedExercises: orderedExercises.length,
         completedExercises,
+        syncStatus: "pending",
       };
 
       setCompletedWorkouts((prev) => {
@@ -262,6 +332,28 @@ export function WorkoutPlansPage({
         saveCompletedForDate(today.isoDate, next);
         return next;
       });
+
+      enqueueSessionForSync({
+        clientSessionId,
+        workoutDayId: todayDay.id,
+        scheduledDate: today.isoDate,
+        startedAt: toLocalDateTimeString(startedAt),
+        completedAt: toLocalDateTimeString(now),
+        durationSeconds: elapsedSecondsRef.current,
+        status: "COMPLETED",
+        exercises: completedExercises.map((ex, index) => ({
+          workoutExerciseId: ex.id,
+          exerciseId: ex.exerciseId,
+          position: index + 1,
+          status: "COMPLETED",
+          sets: ex.loggedReps.map((reps, setIdx) => ({
+            setNumber: setIdx + 1,
+            actualReps: reps,
+          })),
+        })),
+      });
+
+      void syncPendingWorkoutSessions();
     },
     [activePlan, todayDay, orderedExercises, today.isoDate],
   );

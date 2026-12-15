@@ -1,19 +1,23 @@
 import { memo, useState } from "react";
-import { Dumbbell, LogOut } from "lucide-react";
+import { Download, Dumbbell, LogOut, WifiOff } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { usePwaInstall } from "@/lib/pwa";
 import type { AuthenticatedUser } from "@/types/api";
 
 interface AppHeaderProps {
   user: AuthenticatedUser;
+  isOnline?: boolean;
   onLogout: () => void;
 }
 
 export const AppHeader = memo(function AppHeader({
   user,
+  isOnline = true,
   onLogout,
 }: AppHeaderProps) {
   const [imageError, setImageError] = useState(false);
+  const { canInstall, promptInstall } = usePwaInstall();
   const avatarInitial = (user.username || user.email || "U")
     .slice(0, 1)
     .toUpperCase();
@@ -31,6 +35,28 @@ export const AppHeader = memo(function AppHeader({
       </div>
 
       <div className="flex items-center gap-1.5">
+        {!isOnline && (
+          <span
+            className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300"
+            title="Offline mode"
+          >
+            <WifiOff className="size-3" />
+            Offline
+          </span>
+        )}
+        {canInstall && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className="text-primary hover:bg-primary/10 hover:text-primary"
+            onClick={() => void promptInstall()}
+            aria-label="Install app"
+          >
+            <Download className="size-3.5" />
+            Install
+          </Button>
+        )}
         <span
           className="inline-flex max-w-[140px] items-center gap-1.5 rounded-full border border-border bg-card py-1 pl-1 pr-2.5"
           title={user.email}

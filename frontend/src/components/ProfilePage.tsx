@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   ChevronRight,
+  Download,
   Dumbbell,
   History,
   LogOut,
@@ -28,6 +29,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { WorkoutLoader } from "@/components/WorkoutLoader";
+import { usePwaInstall } from "@/lib/pwa";
 import type { AuthenticatedUser, UserMeasurement } from "@/types/api";
 
 interface ProfilePageProps {
@@ -80,6 +82,8 @@ export function ProfilePage({
   const [sheetFieldErrors, setSheetFieldErrors] = useState<
     Record<string, string>
   >({});
+  const [showIosInstallTip, setShowIosInstallTip] = useState(false);
+  const { canInstall, isInstalled, isIos, promptInstall } = usePwaInstall();
 
   useEffect(() => {
     let cancelled = false;
@@ -245,6 +249,41 @@ export function ProfilePage({
           </span>
           <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
         </button>
+
+        {!isInstalled && (canInstall || isIos) && (
+          <div className="py-3">
+            <button
+              type="button"
+              onClick={() => {
+                if (canInstall) {
+                  void promptInstall();
+                } else {
+                  setShowIosInstallTip((prev) => !prev);
+                }
+              }}
+              className="flex min-h-10 w-full items-center justify-between gap-3 text-left transition-colors hover:bg-white/[0.02] active:scale-[0.99]"
+            >
+              <span className="flex items-center gap-3">
+                <Download className="size-4.5 shrink-0 text-primary" />
+                <span>
+                  <span className="block text-sm font-semibold">
+                    Install GetFitHome App
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    Add to home screen for offline workout tracking
+                  </span>
+                </span>
+              </span>
+              <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+            </button>
+            {showIosInstallTip && !canInstall && (
+              <p className="mt-2 pl-7 text-xs text-muted-foreground">
+                In Safari, tap the <strong>Share</strong> icon and choose{" "}
+                <strong>Add to Home Screen</strong>.
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {error && (
